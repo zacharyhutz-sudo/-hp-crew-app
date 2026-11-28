@@ -165,5 +165,8 @@
   "addWorkOrder": "Crear orden de trabajo",
   "scope": "Alcance del trabajo",
   "agreedAmount": "Monto acordado ($)",
-  "scheduledDate": "Fecha programada"
+  "scheduledDate": "Fecha programada",
+  "navExecution": "Ejecución",
+  "navScopePos": "Alcance y Compras",
+  "navFleetTools": "Flota y Equipo"
 }

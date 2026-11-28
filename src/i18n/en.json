@@ -165,5 +165,8 @@
   "addWorkOrder": "Create work order",
   "scope": "Scope of work",
   "agreedAmount": "Agreed amount ($)",
-  "scheduledDate": "Scheduled date"
+  "scheduledDate": "Scheduled date",
+  "navExecution": "Execution",
+  "navScopePos": "Scope & POs",
+  "navFleetTools": "Fleet & Tools"
 }

@@ -17,13 +17,16 @@ import { ReportsPage } from './pages/admin/ReportsPage';
 import { SubcontractorsPage } from './pages/admin/SubcontractorsPage';
 import { JobProgressPage } from './pages/admin/JobProgressPage';
 import { AdminExpensesPage } from './pages/admin/AdminExpensesPage';
+import { OperationsPage } from './pages/admin/OperationsPage';
+import { ScopePurchasingPage } from './pages/admin/ScopePurchasingPage';
+import { FleetToolsPage } from './pages/admin/FleetToolsPage';
 
 const AppShell: React.FC = () => {
   const { profile, loading } = useAuth();
   const { t } = useLang();
   const [empTab, setEmpTab] = useState<'today' | 'schedule' | 'hours' | 'field' | 'account'>('today');
   const [adminTab, setAdminTab] = useState<
-    'overview' | 'schedule' | 'jobs' | 'progress' | 'subs' | 'expenses' | 'review' | 'team' | 'reports' | 'account'
+    'overview' | 'schedule' | 'jobs' | 'progress' | 'execution' | 'scope' | 'subs' | 'fleet' | 'expenses' | 'review' | 'team' | 'reports' | 'account'
   >('overview');
 
   if (loading) {
@@ -57,7 +60,10 @@ const AppShell: React.FC = () => {
             <button type="button" className={`btn btn-sm ${adminTab === 'schedule' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setAdminTab('schedule')}>{t('navSchedule')}</button>
             <button type="button" className={`btn btn-sm ${adminTab === 'jobs' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setAdminTab('jobs')}>{t('navJobs')}</button>
             <button type="button" className={`btn btn-sm ${adminTab === 'progress' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setAdminTab('progress')}>{t('navProgress')}</button>
+            <button type="button" className={`btn btn-sm ${adminTab === 'execution' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setAdminTab('execution')}>{t('navExecution')}</button>
+            <button type="button" className={`btn btn-sm ${adminTab === 'scope' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setAdminTab('scope')}>{t('navScopePos')}</button>
             <button type="button" className={`btn btn-sm ${adminTab === 'subs' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setAdminTab('subs')}>{t('navSubs')}</button>
+            <button type="button" className={`btn btn-sm ${adminTab === 'fleet' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setAdminTab('fleet')}>{t('navFleetTools')}</button>
             {isApprover && (
               <>
                 <button type="button" className={`btn btn-sm ${adminTab === 'expenses' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setAdminTab('expenses')}>{t('navExpenses')}</button>
@@ -73,7 +79,10 @@ const AppShell: React.FC = () => {
           {adminTab === 'schedule' && <AdminSchedulePage />}
           {adminTab === 'jobs' && <JobsPage />}
           {adminTab === 'progress' && <JobProgressPage />}
+          {adminTab === 'execution' && <OperationsPage />}
+          {adminTab === 'scope' && <ScopePurchasingPage />}
           {adminTab === 'subs' && <SubcontractorsPage />}
+          {adminTab === 'fleet' && <FleetToolsPage />}
           {adminTab === 'expenses' && isApprover && <AdminExpensesPage />}
           {adminTab === 'review' && isApprover && <TimeReviewPage />}
           {adminTab === 'team' && isApprover && <EmployeesPage />}
