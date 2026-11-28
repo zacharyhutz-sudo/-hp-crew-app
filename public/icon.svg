@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#14532D"/>
+  <text x="256" y="290" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="210" font-weight="800" fill="#FFFFFF">HP</text>
+  <rect x="96" y="346" width="320" height="22" rx="11" fill="#86EFAC"/>
+</svg>
