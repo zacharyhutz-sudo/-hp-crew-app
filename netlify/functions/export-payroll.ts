@@ -33,7 +33,7 @@ export const handler: Handler = async (event) => {
 
     let query = admin
       .from('time_entries')
-      .select('*, profiles(full_name), jobs(job_number, title), time_breaks(*)')
+      .select('*, profiles!employee_id(full_name), jobs(job_number, title), time_breaks(*)')
       .gte('work_date', start)
       .lte('work_date', end)
       .order('work_date', { ascending: true });

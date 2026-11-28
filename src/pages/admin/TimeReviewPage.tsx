@@ -15,13 +15,13 @@ export const TimeReviewPage: React.FC = () => {
     const [eRes, cRes] = await Promise.all([
       supabase
         .from('time_entries')
-        .select('*, profiles(id, full_name), jobs(id, job_number, title), time_breaks(*)')
+        .select('*, profiles!employee_id(id, full_name), jobs(id, job_number, title), time_breaks(*)')
         .gte('work_date', range.start)
         .lte('work_date', range.end)
         .order('work_date', { ascending: false }),
       supabase
         .from('correction_requests')
-        .select('*, profiles(id, full_name)')
+        .select('*, profiles!employee_id(id, full_name)')
         .eq('status', 'open')
     ]);
     setEntries((eRes.data as TimeEntry[]) || []);

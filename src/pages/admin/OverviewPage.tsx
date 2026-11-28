@@ -14,8 +14,8 @@ export const OverviewPage: React.FC = () => {
   useEffect(() => {
     const today = todayNY();
     Promise.all([
-      supabase.from('time_entries').select('*, profiles(id, full_name), jobs(id, job_number, title)').eq('status', 'open'),
-      supabase.from('correction_requests').select('*, profiles(id, full_name)').eq('status', 'open'),
+      supabase.from('time_entries').select('*, profiles!employee_id(id, full_name), jobs(id, job_number, title)').eq('status', 'open'),
+      supabase.from('correction_requests').select('*, profiles!employee_id(id, full_name)').eq('status', 'open'),
       supabase.from('assignments').select('id', { count: 'exact', head: true }).eq('work_date', today)
     ]).then(([openRes, corrRes, asgnRes]) => {
       setOpenEntries((openRes.data as TimeEntry[]) || []);
