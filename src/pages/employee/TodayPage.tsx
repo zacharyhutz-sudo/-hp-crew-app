@@ -84,7 +84,7 @@ export const TodayPage: React.FC = () => {
 
       {/* Active Time Clock Banner */}
       {activeEntry && (
-        <div className="card" style={{ borderColor: '#14532D', borderWidth: 2 }}>
+        <div className="card" style={{ borderColor: '#4B9CD3', borderWidth: 2 }}>
           <div className="row between">
             <span className="badge badge-green">{t('activeShift')}</span>
             <strong className="mono">{formatElapsed(activeEntry.clock_in_at, activeEntry.time_breaks)}</strong>

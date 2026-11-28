@@ -41,7 +41,7 @@ export const OverviewPage: React.FC = () => {
         </div>
         <div className="card" style={{ flex: 1, minWidth: 150, marginBottom: 0 }}>
           <div className="muted">{t('clockedInNow')}</div>
-          <strong style={{ fontSize: 28, color: '#14532D' }}>{clockedInToday.length}</strong>
+          <strong style={{ fontSize: 28, color: '#1D6FA5' }}>{clockedInToday.length}</strong>
         </div>
         <div className="card" style={{ flex: 1, minWidth: 150, marginBottom: 0 }}>
           <div className="muted">{t('missingClockOuts')}</div>
