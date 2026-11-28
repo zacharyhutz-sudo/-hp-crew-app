@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { LanguageProvider, useLang } from './i18n/LanguageContext';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { Header } from './components/Header';
+import { Sidebar, AdminTab } from './components/Sidebar';
 import { LoginPage } from './pages/LoginPage';
 import { AccountPage } from './pages/AccountPage';
 import { TodayPage } from './pages/employee/TodayPage';
@@ -25,9 +26,8 @@ const AppShell: React.FC = () => {
   const { profile, loading } = useAuth();
   const { t } = useLang();
   const [empTab, setEmpTab] = useState<'today' | 'schedule' | 'hours' | 'field' | 'account'>('today');
-  const [adminTab, setAdminTab] = useState<
-    'overview' | 'schedule' | 'jobs' | 'progress' | 'execution' | 'scope' | 'subs' | 'fleet' | 'expenses' | 'review' | 'team' | 'reports' | 'account'
-  >('overview');
+  const [adminTab, setAdminTab] = useState<AdminTab>('overview');
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   if (loading) {
     return (
@@ -50,44 +50,55 @@ const AppShell: React.FC = () => {
   const isAdmin = profile.role === 'approver' || profile.role === 'office';
   const isApprover = profile.role === 'approver';
 
+  const tabTitles: Record<AdminTab, string> = {
+    overview: t('navOverview'),
+    schedule: t('navSchedule'),
+    jobs: t('navJobs'),
+    progress: t('navProgress'),
+    execution: t('navExecution'),
+    scope: t('navScopePos'),
+    subs: t('navSubs'),
+    fleet: t('navFleetTools'),
+    expenses: t('navExpenses'),
+    review: t('navTimeReview'),
+    team: t('navEmployees'),
+    reports: t('navReports'),
+    account: t('navAccount')
+  };
+
   if (isAdmin) {
     return (
       <>
-        <Header />
-        <div className="container">
-          <div className="admin-tabs">
-            <button type="button" className={`btn btn-sm ${adminTab === 'overview' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setAdminTab('overview')}>{t('navOverview')}</button>
-            <button type="button" className={`btn btn-sm ${adminTab === 'schedule' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setAdminTab('schedule')}>{t('navSchedule')}</button>
-            <button type="button" className={`btn btn-sm ${adminTab === 'jobs' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setAdminTab('jobs')}>{t('navJobs')}</button>
-            <button type="button" className={`btn btn-sm ${adminTab === 'progress' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setAdminTab('progress')}>{t('navProgress')}</button>
-            <button type="button" className={`btn btn-sm ${adminTab === 'execution' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setAdminTab('execution')}>{t('navExecution')}</button>
-            <button type="button" className={`btn btn-sm ${adminTab === 'scope' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setAdminTab('scope')}>{t('navScopePos')}</button>
-            <button type="button" className={`btn btn-sm ${adminTab === 'subs' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setAdminTab('subs')}>{t('navSubs')}</button>
-            <button type="button" className={`btn btn-sm ${adminTab === 'fleet' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setAdminTab('fleet')}>{t('navFleetTools')}</button>
-            {isApprover && (
-              <>
-                <button type="button" className={`btn btn-sm ${adminTab === 'expenses' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setAdminTab('expenses')}>{t('navExpenses')}</button>
-                <button type="button" className={`btn btn-sm ${adminTab === 'review' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setAdminTab('review')}>{t('navTimeReview')}</button>
-                <button type="button" className={`btn btn-sm ${adminTab === 'team' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setAdminTab('team')}>{t('navEmployees')}</button>
-                <button type="button" className={`btn btn-sm ${adminTab === 'reports' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setAdminTab('reports')}>{t('navReports')}</button>
-              </>
-            )}
-            <button type="button" className={`btn btn-sm ${adminTab === 'account' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setAdminTab('account')}>{t('navAccount')}</button>
-          </div>
-
-          {adminTab === 'overview' && <OverviewPage />}
-          {adminTab === 'schedule' && <AdminSchedulePage />}
-          {adminTab === 'jobs' && <JobsPage />}
-          {adminTab === 'progress' && <JobProgressPage />}
-          {adminTab === 'execution' && <OperationsPage />}
-          {adminTab === 'scope' && <ScopePurchasingPage />}
-          {adminTab === 'subs' && <SubcontractorsPage />}
-          {adminTab === 'fleet' && <FleetToolsPage />}
-          {adminTab === 'expenses' && isApprover && <AdminExpensesPage />}
-          {adminTab === 'review' && isApprover && <TimeReviewPage />}
-          {adminTab === 'team' && isApprover && <EmployeesPage />}
-          {adminTab === 'reports' && isApprover && <ReportsPage />}
-          {adminTab === 'account' && <AccountPage />}
+        <Header
+          showMenuButton
+          onMenuClick={() => setDrawerOpen((v) => !v)}
+          sectionTitle={tabTitles[adminTab]}
+        />
+        <div className="app-shell">
+          <Sidebar
+            open={drawerOpen}
+            onClose={() => setDrawerOpen(false)}
+            activeTab={adminTab}
+            onSelect={setAdminTab}
+            profile={profile}
+          />
+          <main className="main-pane">
+            <div className="container view-animate" key={adminTab}>
+              {adminTab === 'overview' && <OverviewPage />}
+              {adminTab === 'schedule' && <AdminSchedulePage />}
+              {adminTab === 'jobs' && <JobsPage />}
+              {adminTab === 'progress' && <JobProgressPage />}
+              {adminTab === 'execution' && <OperationsPage />}
+              {adminTab === 'scope' && <ScopePurchasingPage />}
+              {adminTab === 'subs' && <SubcontractorsPage />}
+              {adminTab === 'fleet' && <FleetToolsPage />}
+              {adminTab === 'expenses' && isApprover && <AdminExpensesPage />}
+              {adminTab === 'review' && isApprover && <TimeReviewPage />}
+              {adminTab === 'team' && isApprover && <EmployeesPage />}
+              {adminTab === 'reports' && isApprover && <ReportsPage />}
+              {adminTab === 'account' && <AccountPage />}
+            </div>
+          </main>
         </div>
       </>
     );
@@ -96,7 +107,7 @@ const AppShell: React.FC = () => {
   return (
     <>
       <Header />
-      <div className="container">
+      <div className="container view-animate" key={empTab}>
         {empTab === 'today' && <TodayPage />}
         {empTab === 'schedule' && <SchedulePage />}
         {empTab === 'hours' && <MyHoursPage />}

@@ -71,7 +71,7 @@ export const ReportsPage: React.FC = () => {
         <input type="checkbox" checked={includePending} onChange={(e) => setIncludePending(e.target.checked)} style={{ width: 20, height: 20 }} />
         {t('includePending')}
       </label>
-      <div className="row">
+      <div className="action-row">
         <button type="button" className="btn btn-primary" disabled={busy} onClick={() => download('xlsx')}>
           {t('exportExcel')}
         </button>

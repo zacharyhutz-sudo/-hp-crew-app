@@ -168,5 +168,10 @@
   "scheduledDate": "Fecha programada",
   "navExecution": "Ejecución",
   "navScopePos": "Alcance y Compras",
-  "navFleetTools": "Flota y Equipo"
+  "navFleetTools": "Flota y Equipo",
+  "navGroupDailyOps": "Operación diaria",
+  "navGroupFieldProd": "Campo y producción",
+  "navGroupResources": "Recursos",
+  "navGroupPayrollAdmin": "Nómina y admin",
+  "menu": "Menú"
 }

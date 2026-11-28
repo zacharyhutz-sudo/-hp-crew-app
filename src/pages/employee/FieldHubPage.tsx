@@ -120,11 +120,11 @@ export const FieldHubPage: React.FC = () => {
 
   return (
     <div>
-      <div className="row" style={{ marginBottom: 14 }}>
-        <button type="button" className={`btn btn-sm ${subTab === 'receipts' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => { setSubTab('receipts'); setMsg(null); setErr(null); }}>
+      <div className="sub-tabs">
+        <button type="button" className={`sub-tab-btn ${subTab === 'receipts' ? 'active' : ''}`} onClick={() => { setSubTab('receipts'); setMsg(null); setErr(null); }}>
           {t('receiptsTab')}
         </button>
-        <button type="button" className={`btn btn-sm ${subTab === 'report' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => { setSubTab('report'); setMsg(null); setErr(null); }}>
+        <button type="button" className={`sub-tab-btn ${subTab === 'report' ? 'active' : ''}`} onClick={() => { setSubTab('report'); setMsg(null); setErr(null); }}>
           {t('dailyReportTab')}
         </button>
       </div>

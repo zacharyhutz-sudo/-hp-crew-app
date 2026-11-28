@@ -168,5 +168,10 @@
   "scheduledDate": "Scheduled date",
   "navExecution": "Execution",
   "navScopePos": "Scope & POs",
-  "navFleetTools": "Fleet & Tools"
+  "navFleetTools": "Fleet & Tools",
+  "navGroupDailyOps": "Daily Ops",
+  "navGroupFieldProd": "Field & Production",
+  "navGroupResources": "Resources",
+  "navGroupPayrollAdmin": "Payroll & Admin",
+  "menu": "Menu"
 }

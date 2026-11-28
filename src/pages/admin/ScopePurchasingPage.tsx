@@ -65,12 +65,12 @@ export const ScopePurchasingPage: React.FC = () => {
 
   return (
     <div>
-      <div className="row" style={{ marginBottom: 14 }}>
-        <button type="button" className={`btn btn-sm ${tab === 'selections' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setTab('selections')}>Selections</button>
-        <button type="button" className={`btn btn-sm ${tab === 'co' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setTab('co')}>Change Orders</button>
-        <button type="button" className={`btn btn-sm ${tab === 'po' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setTab('po')}>Purchasing</button>
+      <div className="sub-tabs">
+        <button type="button" className={`sub-tab-btn ${tab === 'selections' ? 'active' : ''}`} onClick={() => setTab('selections')}>Selections</button>
+        <button type="button" className={`sub-tab-btn ${tab === 'co' ? 'active' : ''}`} onClick={() => setTab('co')}>Change Orders</button>
+        <button type="button" className={`sub-tab-btn ${tab === 'po' ? 'active' : ''}`} onClick={() => setTab('po')}>Purchasing</button>
         {isApprover && (
-          <button type="button" className={`btn btn-sm ${tab === 'checks' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setTab('checks')}>3-Way Checks</button>
+          <button type="button" className={`sub-tab-btn ${tab === 'checks' ? 'active' : ''}`} onClick={() => setTab('checks')}>3-Way Checks</button>
         )}
       </div>
 

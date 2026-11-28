@@ -109,11 +109,11 @@ export const OperationsPage: React.FC = () => {
 
   return (
     <div>
-      <div className="row" style={{ marginBottom: 14 }}>
-        <button type="button" className={`btn btn-sm ${tab === 'decisions' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setTab('decisions')}>Open Decisions</button>
-        <button type="button" className={`btn btn-sm ${tab === 'phases' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setTab('phases')}>Phase Plan</button>
-        <button type="button" className={`btn btn-sm ${tab === 'permits' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setTab('permits')}>Permits</button>
-        <button type="button" className={`btn btn-sm ${tab === 'punch' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setTab('punch')}>Punch &amp; Warranty</button>
+      <div className="sub-tabs">
+        <button type="button" className={`sub-tab-btn ${tab === 'decisions' ? 'active' : ''}`} onClick={() => setTab('decisions')}>Open Decisions</button>
+        <button type="button" className={`sub-tab-btn ${tab === 'phases' ? 'active' : ''}`} onClick={() => setTab('phases')}>Phase Plan</button>
+        <button type="button" className={`sub-tab-btn ${tab === 'permits' ? 'active' : ''}`} onClick={() => setTab('permits')}>Permits</button>
+        <button type="button" className={`sub-tab-btn ${tab === 'punch' ? 'active' : ''}`} onClick={() => setTab('punch')}>Punch &amp; Warranty</button>
       </div>
 
       {tab === 'decisions' && (

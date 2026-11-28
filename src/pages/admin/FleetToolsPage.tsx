@@ -48,9 +48,9 @@ export const FleetToolsPage: React.FC = () => {
 
   return (
     <div>
-      <div className="row" style={{ marginBottom: 14 }}>
-        <button type="button" className={`btn btn-sm ${tab === 'vehicles' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setTab('vehicles')}>Vehicles &amp; Tags</button>
-        <button type="button" className={`btn btn-sm ${tab === 'tools' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setTab('tools')}>Equipment &amp; Rentals</button>
+      <div className="sub-tabs">
+        <button type="button" className={`sub-tab-btn ${tab === 'vehicles' ? 'active' : ''}`} onClick={() => setTab('vehicles')}>Vehicles &amp; Tags</button>
+        <button type="button" className={`sub-tab-btn ${tab === 'tools' ? 'active' : ''}`} onClick={() => setTab('tools')}>Equipment &amp; Rentals</button>
       </div>
 
       {tab === 'vehicles' ? (
