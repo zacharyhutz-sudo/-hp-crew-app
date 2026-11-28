@@ -21,6 +21,7 @@ export interface Job {
   instructions_en: string | null;
   instructions_es: string | null;
   site_ready: boolean;
+  planned_crew_days?: number;
   status: 'active' | 'archived';
   created_at: string;
 }
@@ -29,7 +30,7 @@ export interface Assignment {
   id: string;
   job_id: string;
   employee_id: string;
-  work_date: string; // YYYY-MM-DD in America/New_York
+  work_date: string;
   start_time: string | null;
   end_time: string | null;
   notes: string | null;
@@ -68,5 +69,92 @@ export interface CorrectionRequest {
   status: 'open' | 'resolved' | 'rejected';
   created_at: string;
   profiles?: Pick<Profile, 'id' | 'full_name'>;
-  time_entries?: Pick<TimeEntry, 'id' | 'work_date' | 'clock_in_at' | 'clock_out_at'>;
+}
+
+export interface Subcontractor {
+  id: string;
+  company_name: string;
+  contact_name: string | null;
+  trade: string;
+  phone: string | null;
+  email: string | null;
+  rate_notes: string | null;
+  availability: string | null;
+  payment_terms: string | null;
+  w9_path: string | null;
+  is_active: boolean;
+  created_at: string;
+  subcontractor_certificates?: SubcontractorCertificate[];
+}
+
+export interface SubcontractorCertificate {
+  id: string;
+  subcontractor_id: string;
+  cert_type: 'workers_comp' | 'general_liability';
+  carrier: string;
+  policy_number: string | null;
+  coverage_limits: string | null;
+  endorsements: string | null;
+  effective_date: string;
+  expires_at: string;
+  file_path: string | null;
+  is_current: boolean;
+  notes: string | null;
+}
+
+export interface WorkOrder {
+  id: string;
+  job_id: string;
+  subcontractor_id: string;
+  scope: string;
+  agreed_amount: number | null;
+  scheduled_date: string | null;
+  status: 'draft' | 'accepted' | 'in_progress' | 'completed' | 'invoiced' | 'paid';
+  notes: string | null;
+  jobs?: Pick<Job, 'id' | 'job_number' | 'title'>;
+  subcontractors?: Pick<Subcontractor, 'id' | 'company_name' | 'trade'>;
+}
+
+export interface JobMaterial {
+  id: string;
+  job_id: string;
+  phase_name: string;
+  item_description: string;
+  supplied_by: 'hp' | 'customer' | 'subcontractor';
+  required_by_date: string | null;
+  status: 'needed' | 'ordered' | 'arrived';
+  notes: string | null;
+  jobs?: Pick<Job, 'id' | 'job_number' | 'title'>;
+}
+
+export interface Expense {
+  id: string;
+  job_id: string;
+  submitted_by: string;
+  expense_date: string;
+  vendor: string;
+  category: string;
+  amount_cents: number;
+  is_reimbursement: boolean;
+  receipt_path: string | null;
+  status: 'pending' | 'approved' | 'rejected';
+  approved_by: string | null;
+  approved_at: string | null;
+  notes: string | null;
+  jobs?: Pick<Job, 'id' | 'job_number' | 'title'>;
+  profiles?: Pick<Profile, 'id' | 'full_name'>;
+}
+
+export interface DailyReport {
+  id: string;
+  job_id: string;
+  author_id: string;
+  report_date: string;
+  completed_work: string;
+  blockers: string | null;
+  next_trade_needs: string | null;
+  photo_paths: string[];
+  created_at: string;
+  jobs?: Pick<Job, 'id' | 'job_number' | 'title'>;
+  profiles?: Pick<Profile, 'id' | 'full_name'>;
 }

@@ -7,18 +7,24 @@ import { AccountPage } from './pages/AccountPage';
 import { TodayPage } from './pages/employee/TodayPage';
 import { SchedulePage } from './pages/employee/SchedulePage';
 import { MyHoursPage } from './pages/employee/MyHoursPage';
+import { FieldHubPage } from './pages/employee/FieldHubPage';
 import { OverviewPage } from './pages/admin/OverviewPage';
 import { JobsPage } from './pages/admin/JobsPage';
 import { AdminSchedulePage } from './pages/admin/AdminSchedulePage';
 import { TimeReviewPage } from './pages/admin/TimeReviewPage';
 import { EmployeesPage } from './pages/admin/EmployeesPage';
 import { ReportsPage } from './pages/admin/ReportsPage';
+import { SubcontractorsPage } from './pages/admin/SubcontractorsPage';
+import { JobProgressPage } from './pages/admin/JobProgressPage';
+import { AdminExpensesPage } from './pages/admin/AdminExpensesPage';
 
 const AppShell: React.FC = () => {
   const { profile, loading } = useAuth();
   const { t } = useLang();
-  const [empTab, setEmpTab] = useState<'today' | 'schedule' | 'hours' | 'account'>('today');
-  const [adminTab, setAdminTab] = useState<'overview' | 'schedule' | 'review' | 'jobs' | 'team' | 'reports' | 'account'>('overview');
+  const [empTab, setEmpTab] = useState<'today' | 'schedule' | 'hours' | 'field' | 'account'>('today');
+  const [adminTab, setAdminTab] = useState<
+    'overview' | 'schedule' | 'jobs' | 'progress' | 'subs' | 'expenses' | 'review' | 'team' | 'reports' | 'account'
+  >('overview');
 
   if (loading) {
     return (
@@ -50,8 +56,11 @@ const AppShell: React.FC = () => {
             <button type="button" className={`btn btn-sm ${adminTab === 'overview' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setAdminTab('overview')}>{t('navOverview')}</button>
             <button type="button" className={`btn btn-sm ${adminTab === 'schedule' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setAdminTab('schedule')}>{t('navSchedule')}</button>
             <button type="button" className={`btn btn-sm ${adminTab === 'jobs' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setAdminTab('jobs')}>{t('navJobs')}</button>
+            <button type="button" className={`btn btn-sm ${adminTab === 'progress' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setAdminTab('progress')}>{t('navProgress')}</button>
+            <button type="button" className={`btn btn-sm ${adminTab === 'subs' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setAdminTab('subs')}>{t('navSubs')}</button>
             {isApprover && (
               <>
+                <button type="button" className={`btn btn-sm ${adminTab === 'expenses' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setAdminTab('expenses')}>{t('navExpenses')}</button>
                 <button type="button" className={`btn btn-sm ${adminTab === 'review' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setAdminTab('review')}>{t('navTimeReview')}</button>
                 <button type="button" className={`btn btn-sm ${adminTab === 'team' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setAdminTab('team')}>{t('navEmployees')}</button>
                 <button type="button" className={`btn btn-sm ${adminTab === 'reports' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setAdminTab('reports')}>{t('navReports')}</button>
@@ -63,6 +72,9 @@ const AppShell: React.FC = () => {
           {adminTab === 'overview' && <OverviewPage />}
           {adminTab === 'schedule' && <AdminSchedulePage />}
           {adminTab === 'jobs' && <JobsPage />}
+          {adminTab === 'progress' && <JobProgressPage />}
+          {adminTab === 'subs' && <SubcontractorsPage />}
+          {adminTab === 'expenses' && isApprover && <AdminExpensesPage />}
           {adminTab === 'review' && isApprover && <TimeReviewPage />}
           {adminTab === 'team' && isApprover && <EmployeesPage />}
           {adminTab === 'reports' && isApprover && <ReportsPage />}
@@ -79,12 +91,14 @@ const AppShell: React.FC = () => {
         {empTab === 'today' && <TodayPage />}
         {empTab === 'schedule' && <SchedulePage />}
         {empTab === 'hours' && <MyHoursPage />}
+        {empTab === 'field' && <FieldHubPage />}
         {empTab === 'account' && <AccountPage />}
       </div>
       <nav className="bottom-nav">
         <button type="button" className={`nav-item ${empTab === 'today' ? 'active' : ''}`} onClick={() => setEmpTab('today')}>{t('navToday')}</button>
         <button type="button" className={`nav-item ${empTab === 'schedule' ? 'active' : ''}`} onClick={() => setEmpTab('schedule')}>{t('navSchedule')}</button>
         <button type="button" className={`nav-item ${empTab === 'hours' ? 'active' : ''}`} onClick={() => setEmpTab('hours')}>{t('navMyHours')}</button>
+        <button type="button" className={`nav-item ${empTab === 'field' ? 'active' : ''}`} onClick={() => setEmpTab('field')}>{t('navField')}</button>
         <button type="button" className={`nav-item ${empTab === 'account' ? 'active' : ''}`} onClick={() => setEmpTab('account')}>{t('navAccount')}</button>
       </nav>
     </>

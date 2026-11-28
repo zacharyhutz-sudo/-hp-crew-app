@@ -11,6 +11,7 @@ export const JobsPage: React.FC = () => {
   const [address, setAddress] = useState('');
   const [contactInfo, setContactInfo] = useState('');
   const [accessCode, setAccessCode] = useState('');
+  const [plannedDays, setPlannedDays] = useState('');
   const [instructionsEn, setInstructionsEn] = useState('');
   const [instructionsEs, setInstructionsEs] = useState('');
   const [siteReady, setSiteReady] = useState(true);
@@ -32,16 +33,14 @@ export const JobsPage: React.FC = () => {
       address: address.trim(),
       contact_info: contactInfo.trim() || null,
       access_code: accessCode.trim(),
+      planned_crew_days: plannedDays ? parseFloat(plannedDays) : 0,
       instructions_en: instructionsEn.trim() || null,
       instructions_es: instructionsEs.trim() || null,
       site_ready: siteReady
     });
-    if (error) {
-      setMsg(error.message);
-      return;
-    }
+    if (error) { setMsg(error.message); return; }
     setJobNumber(''); setTitle(''); setAddress(''); setContactInfo('');
-    setAccessCode(''); setInstructionsEn(''); setInstructionsEs('');
+    setAccessCode(''); setPlannedDays(''); setInstructionsEn(''); setInstructionsEs('');
     await load();
   };
 
@@ -58,13 +57,17 @@ export const JobsPage: React.FC = () => {
         {msg && <div className="alert alert-error">{msg}</div>}
         <form onSubmit={createJob}>
           <div className="row">
-            <div className="field" style={{ flex: 1, minWidth: 160 }}>
+            <div className="field" style={{ flex: 1, minWidth: 140 }}>
               <label>{t('jobNumber')}</label>
               <input value={jobNumber} onChange={(e) => setJobNumber(e.target.value)} placeholder="1042" required />
             </div>
-            <div className="field" style={{ flex: 2, minWidth: 220 }}>
+            <div className="field" style={{ flex: 2, minWidth: 200 }}>
               <label>{t('jobTitle')}</label>
-              <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Johnson Bathroom Remodel" required />
+              <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Bathroom Remodel" required />
+            </div>
+            <div className="field" style={{ flex: 1, minWidth: 120 }}>
+              <label>{t('plannedCrewDays')}</label>
+              <input type="number" step="0.5" min="0" value={plannedDays} onChange={(e) => setPlannedDays(e.target.value)} placeholder="5" />
             </div>
           </div>
           <div className="field">
@@ -74,7 +77,7 @@ export const JobsPage: React.FC = () => {
           <div className="row">
             <div className="field" style={{ flex: 1, minWidth: 140 }}>
               <label>{t('doorCode')}</label>
-              <input value={accessCode} onChange={(e) => setAccessCode(e.target.value)} />
+              <input value={accessCode} onChange={(e) => setAccessCode(e.target.value)} placeholder="Door / gate code" />
             </div>
             <div className="field" style={{ flex: 2, minWidth: 200 }}>
               <label>{t('supervisorContact')}</label>
@@ -104,7 +107,9 @@ export const JobsPage: React.FC = () => {
           <div className="row between">
             <div>
               <strong className="mono">#{j.job_number}</strong> — <strong>{j.title}</strong>
-              <div className="muted">{j.address} · {t('doorCode')}: {j.access_code}</div>
+              <div className="muted">
+                {j.address} {j.access_code ? `· ${t('doorCode')}: ${j.access_code}` : ''} {j.planned_crew_days ? `· ${j.planned_crew_days}d` : ''}
+              </div>
             </div>
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => toggleStatus(j)}>
               {j.status === 'active' ? t('archiveJob') : t('activateJob')}

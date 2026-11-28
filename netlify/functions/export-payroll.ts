@@ -38,19 +38,24 @@ export const handler: Handler = async (event) => {
       .lte('work_date', end)
       .order('work_date', { ascending: true });
 
-    if (includePending) {
-      query = query.in('status', ['approved', 'pending']);
-    } else {
-      query = query.eq('status', 'approved');
-    }
+    query = includePending ? query.in('status', ['approved', 'pending']) : query.eq('status', 'approved');
 
-    const { data: entries, error } = await query;
+    let expQuery = admin
+      .from('expenses')
+      .select('*, profiles!submitted_by(full_name), jobs(job_number, title)')
+      .gte('expense_date', start)
+      .lte('expense_date', end)
+      .order('expense_date', { ascending: true });
+
+    expQuery = includePending ? expQuery.in('status', ['approved', 'pending']) : expQuery.eq('status', 'approved');
+
+    const [{ data: entries, error }, { data: expenses }] = await Promise.all([query, expQuery]);
     if (error) throw new Error(error.message);
 
     const rows = (entries || []).map((e: any) => {
       const { breakMins, netMins } = netMinutes(e);
       const netHours = Math.round((netMins / 60) * 100) / 100;
-      const dow = new Date(`${e.work_date}T12:00:00Z`).getUTCDay(); // 6=Sat..5=Fri
+      const dow = new Date(`${e.work_date}T12:00:00Z`).getUTCDay();
       return {
         id: e.id,
         worker: safeCell(e.profiles?.full_name),
@@ -86,17 +91,24 @@ export const handler: Handler = async (event) => {
       };
     }
 
-    // Native Excel (.xlsx) with 4 tabs (Sat-Fri, no OT per client spec)
+    const reimbByWorker = new Map<string, number>();
+    for (const ex of expenses || []) {
+      if (ex.is_reimbursement) {
+        const w = safeCell(ex.profiles?.full_name);
+        reimbByWorker.set(w, (reimbByWorker.get(w) || 0) + ex.amount_cents / 100);
+      }
+    }
+
     const wb = new ExcelJS.Workbook();
     wb.creator = 'HP Home Improvements Crew App';
 
-    // Tab 1: Weekly Summary (Sat -> Fri + Total + Reimb. Note)
+    // Tab 1: Weekly Summary (Sat -> Fri + Total Hours + Approved Reimbursements $)
     const ws1 = wb.addWorksheet(lang === 'es' ? 'Resumen Semanal' : 'Weekly Summary');
     ws1.addRow([
       lang === 'es' ? 'Trabajador' : 'Worker',
       'Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri',
       lang === 'es' ? 'Total Horas' : 'Total Hours',
-      lang === 'es' ? 'Notas / Reembolsos' : 'Reimbursements / Notes'
+      lang === 'es' ? 'Reembolsos ($)' : 'Reimbursements ($)'
     ]);
     ws1.getRow(1).font = { bold: true };
     ws1.views = [{ state: 'frozen', ySplit: 1 }];
@@ -107,9 +119,13 @@ export const handler: Handler = async (event) => {
       if (!byWorker.has(r.worker)) byWorker.set(r.worker, [0, 0, 0, 0, 0, 0, 0]);
       byWorker.get(r.worker)![dayIdx[r.dow]] += r.netHours;
     }
+    for (const w of reimbByWorker.keys()) {
+      if (!byWorker.has(w)) byWorker.set(w, [0, 0, 0, 0, 0, 0, 0]);
+    }
     for (const [worker, days] of byWorker.entries()) {
       const total = Math.round(days.reduce((a, b) => a + b, 0) * 100) / 100;
-      ws1.addRow([worker, ...days.map((d) => Math.round(d * 100) / 100), total, '']);
+      const reimb = Math.round((reimbByWorker.get(worker) || 0) * 100) / 100;
+      ws1.addRow([worker, ...days.map((d) => Math.round(d * 100) / 100), total, reimb]);
     }
 
     // Tab 2: Detailed Entries
@@ -136,14 +152,33 @@ export const handler: Handler = async (event) => {
       ws3.addRow([v.jobNumber, v.jobTitle, v.worker, v.hrs]);
     }
 
-    // Tab 4: Report Information
-    const ws4 = wb.addWorksheet(lang === 'es' ? 'Info del Reporte' : 'Report Information');
-    ws4.addRow(['Company', 'HP Home Improvements']);
-    ws4.addRow(['Pay Period', `${start} to ${end} (Sat-Fri)`]);
-    ws4.addRow(['Time Zone', 'America/New_York']);
-    ws4.addRow(['Approval Filter', includePending ? 'Approved + Pending' : 'Approved Only']);
-    ws4.addRow(['Overtime Recorded', 'No (per HP policy)']);
-    ws4.addRow(['Exported At (UTC)', new Date().toISOString()]);
+    // Tab 4: Expenses & Reimbursements (Coded by QBO Job #)
+    const ws4 = wb.addWorksheet(lang === 'es' ? 'Gastos y Reembolsos' : 'Expenses & Reimbursements');
+    ws4.addRow(['Date', 'Submitted By', 'Job #', 'Job', 'Vendor', 'Category', 'Amount ($)', 'Reimbursement?', 'Status']);
+    ws4.getRow(1).font = { bold: true };
+    ws4.views = [{ state: 'frozen', ySplit: 1 }];
+    for (const ex of expenses || []) {
+      ws4.addRow([
+        ex.expense_date,
+        safeCell(ex.profiles?.full_name),
+        safeCell(ex.jobs?.job_number),
+        safeCell(ex.jobs?.title),
+        safeCell(ex.vendor),
+        safeCell(ex.category),
+        Math.round((ex.amount_cents / 100) * 100) / 100,
+        ex.is_reimbursement ? 'Yes' : 'No',
+        ex.status
+      ]);
+    }
+
+    // Tab 5: Report Information
+    const ws5 = wb.addWorksheet(lang === 'es' ? 'Info del Reporte' : 'Report Information');
+    ws5.addRow(['Company', 'HP Home Improvements']);
+    ws5.addRow(['Pay Period', `${start} to ${end} (Sat-Fri)`]);
+    ws5.addRow(['Time Zone', 'America/New_York']);
+    ws5.addRow(['Approval Filter', includePending ? 'Approved + Pending' : 'Approved Only']);
+    ws5.addRow(['Overtime Recorded', 'No (per HP policy)']);
+    ws5.addRow(['Exported At (UTC)', new Date().toISOString()]);
 
     const buf = await wb.xlsx.writeBuffer();
     return {
