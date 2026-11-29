@@ -29,6 +29,7 @@ interface SidebarProps {
   activeTab: AppTab;
   onSelect: (tab: AppTab) => void;
   profile: Profile;
+  forceCrewView?: boolean;
 }
 
 const Icon: React.FC<{ name: string }> = ({ name }) => {
@@ -75,9 +76,9 @@ const Icon: React.FC<{ name: string }> = ({ name }) => {
   }
 };
 
-export const Sidebar: React.FC<SidebarProps> = ({ open, onClose, activeTab, onSelect, profile }) => {
+export const Sidebar: React.FC<SidebarProps> = ({ open, onClose, activeTab, onSelect, profile, forceCrewView }) => {
   const { t } = useLang();
-  const isAdmin = profile.role === 'approver' || profile.role === 'office';
+  const isAdmin = !forceCrewView && (profile.role === 'approver' || profile.role === 'office');
   const isApprover = profile.role === 'approver';
 
   const groups: { label: string; items: { id: AppTab; title: string }[] }[] = isAdmin

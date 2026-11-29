@@ -184,5 +184,9 @@
   "clockInLabel": "Clock in",
   "clockOutLabel": "Clock out",
   "editReasonLabel": "Note / reason (optional)",
-  "timeUpdated": "Time entry updated."
+  "timeUpdated": "Time entry updated.",
+  "viewAdmin": "Admin",
+  "viewCrew": "Crew",
+  "crewPreviewBanner": "Crew View Preview — seeing the crew member layout.",
+  "backToAdmin": "Back to Admin"
 }

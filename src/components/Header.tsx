@@ -6,9 +6,19 @@ interface HeaderProps {
   showMenuButton?: boolean;
   onMenuClick?: () => void;
   sectionTitle?: string;
+  canPreviewCrew?: boolean;
+  previewCrew?: boolean;
+  onTogglePreviewCrew?: (next: boolean) => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({ showMenuButton, onMenuClick, sectionTitle }) => {
+export const Header: React.FC<HeaderProps> = ({
+  showMenuButton,
+  onMenuClick,
+  sectionTitle,
+  canPreviewCrew,
+  previewCrew,
+  onTogglePreviewCrew
+}) => {
   const { lang, setLang, t } = useLang();
   const { profile } = useAuth();
 
@@ -34,21 +44,42 @@ export const Header: React.FC<HeaderProps> = ({ showMenuButton, onMenuClick, sec
           {sectionTitle && <div className="brand-sub">{sectionTitle}</div>}
         </div>
       </div>
-      <div className="lang-toggle" role="group" aria-label="Language">
-        <button
-          type="button"
-          className={`lang-btn ${lang === 'en' ? 'active' : ''}`}
-          onClick={() => setLang('en', profile?.id)}
-        >
-          EN
-        </button>
-        <button
-          type="button"
-          className={`lang-btn ${lang === 'es' ? 'active' : ''}`}
-          onClick={() => setLang('es', profile?.id)}
-        >
-          ES
-        </button>
+
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+        {canPreviewCrew && onTogglePreviewCrew && (
+          <div className="lang-toggle" role="group" aria-label="View mode">
+            <button
+              type="button"
+              className={`lang-btn ${!previewCrew ? 'active' : ''}`}
+              onClick={() => onTogglePreviewCrew(false)}
+            >
+              {t('viewAdmin')}
+            </button>
+            <button
+              type="button"
+              className={`lang-btn ${previewCrew ? 'active' : ''}`}
+              onClick={() => onTogglePreviewCrew(true)}
+            >
+              {t('viewCrew')}
+            </button>
+          </div>
+        )}
+        <div className="lang-toggle" role="group" aria-label="Language">
+          <button
+            type="button"
+            className={`lang-btn ${lang === 'en' ? 'active' : ''}`}
+            onClick={() => setLang('en', profile?.id)}
+          >
+            EN
+          </button>
+          <button
+            type="button"
+            className={`lang-btn ${lang === 'es' ? 'active' : ''}`}
+            onClick={() => setLang('es', profile?.id)}
+          >
+            ES
+          </button>
+        </div>
       </div>
     </header>
   );
