@@ -26,6 +26,13 @@ export interface Job {
   qbo_customer_id?: string | null;
   qbo_estimate_id?: string | null;
   contract_amount?: number;
+  customer_name?: string | null;
+  customer_phone?: string | null;
+  billing_address?: string | null;
+  parking_notes?: string | null;
+  scope_summary?: string | null;
+  start_date?: string | null;
+  target_end_date?: string | null;
   status: 'active' | 'archived';
   created_at: string;
 }

@@ -185,6 +185,12 @@ export const TodayPage: React.FC = () => {
               {job.contact_info && (
                 <p className="muted"><strong>{t('supervisorContact')}:</strong> {job.contact_info}</p>
               )}
+              {job.parking_notes && (
+                <p style={{ marginTop: 6 }}><strong>Parking / Access:</strong> {job.parking_notes}</p>
+              )}
+              {job.scope_summary && (
+                <p style={{ marginTop: 6 }}><strong>Scope:</strong> {job.scope_summary}</p>
+              )}
               {instructions && (
                 <p style={{ marginTop: 8 }}><strong>{t('instructions')}:</strong> {instructions}</p>
               )}
