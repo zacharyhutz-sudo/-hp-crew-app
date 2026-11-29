@@ -29,12 +29,15 @@ const AppShell: React.FC = () => {
   const { t } = useLang();
   const [activeTab, setActiveTab] = useState<AppTab>('today');
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [previewCrew, setPreviewCrew] = useState(false);
 
-  const isAdmin = profile?.role === 'approver' || profile?.role === 'office';
-  const isApprover = profile?.role === 'approver';
+  const realIsAdmin = profile?.role === 'approver' || profile?.role === 'office';
+  const isAdmin = realIsAdmin && !previewCrew;
+  const isApprover = profile?.role === 'approver' && !previewCrew;
 
   useEffect(() => {
     if (!profile) return;
+    setPreviewCrew(false);
     setActiveTab(profile.role === 'employee' ? 'today' : 'overview');
   }, [profile?.id, profile?.role]);
 
@@ -84,6 +87,13 @@ const AppShell: React.FC = () => {
         showMenuButton
         onMenuClick={() => setDrawerOpen((v) => !v)}
         sectionTitle={tabTitles[activeTab]}
+        canPreviewCrew={realIsAdmin}
+        previewCrew={previewCrew}
+        onTogglePreviewCrew={(next) => {
+          setPreviewCrew(next);
+          setActiveTab(next ? 'today' : 'overview');
+          setDrawerOpen(false);
+        }}
       />
       <div className="app-shell">
         <Sidebar
@@ -92,15 +102,31 @@ const AppShell: React.FC = () => {
           activeTab={activeTab}
           onSelect={setActiveTab}
           profile={profile}
+          forceCrewView={previewCrew}
         />
         <main className="main-pane">
-          <div className="container view-animate" key={activeTab}>
+          <div className="container view-animate" key={`${previewCrew ? 'crew' : 'admin'}-${activeTab}`}>
+            {realIsAdmin && previewCrew && (
+              <div className="alert alert-ok row between" style={{ marginBottom: 14 }}>
+                <span>{t('crewPreviewBanner')}</span>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => {
+                    setPreviewCrew(false);
+                    setActiveTab('overview');
+                  }}
+                >
+                  {t('backToAdmin')}
+                </button>
+              </div>
+            )}
             {!isAdmin && activeTab === 'today' && <TodayPage />}
             {!isAdmin && activeTab === 'emp_schedule' && <SchedulePage />}
             {!isAdmin && activeTab === 'hours' && <MyHoursPage />}
             {!isAdmin && activeTab === 'field' && <FieldHubPage />}
 
-            {isAdmin && activeTab === 'overview' && <OverviewPage />}
+            {isAdmin && activeTab === 'overview' && <OverviewPage onNavigate={setActiveTab} />}
             {isAdmin && activeTab === 'schedule' && <AdminSchedulePage />}
             {isAdmin && activeTab === 'jobs' && <JobsPage />}
             {isAdmin && activeTab === 'progress' && <JobProgressPage />}
