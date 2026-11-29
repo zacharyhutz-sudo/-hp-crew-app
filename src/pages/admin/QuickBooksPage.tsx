@@ -9,7 +9,9 @@ export const QuickBooksPage: React.FC = () => {
   const range = getPayWeekRange(todayNY());
   const [status, setStatus] = useState<any>(null);
   const [profiles, setProfiles] = useState<Profile[]>([]);
-  const [qboEmployees, setQboEmployees] = useState<{ id: string; name: string }[]>([]);
+  const [qboWorkers, setQboWorkers] = useState<{ key: string; name: string }[]>([]);
+  const [qboEstimates, setQboEstimates] = useState<any[]>([]);
+  const [estCounts, setEstCounts] = useState<Record<string, number> | null>(null);
   const [startDate, setStartDate] = useState(range.start);
   const [endDate, setEndDate] = useState(range.end);
   const [busy, setBusy] = useState(false);
@@ -57,12 +59,21 @@ export const QuickBooksPage: React.FC = () => {
     try {
       const res = await callQbo('qbo-sync', { action, ...extra });
       if (action === 'pull_estimates') {
-        setMsg(`Pulled ${res.imported} of ${res.found} accepted QuickBooks estimates into Jobs.`);
-      } else if (action === 'pull_employees') {
-        setQboEmployees(res.employees || []);
-        setMsg(`Loaded ${(res.employees || []).length} active QuickBooks employees.`);
+        const counts = Object.entries(res.statusCounts || {}).map(([k, v]) => `${k}: ${v}`).join(', ');
+        setMsg(`Scanned ${res.scanned} QBO estimates (${counts || 'none'}). Imported ${res.imported} of ${res.found} matching.`);
+        if (res.errors?.length) setErr(res.errors.join(' | '));
+      } else if (action === 'list_estimates') {
+        setQboEstimates(res.estimates || []);
+        setEstCounts(res.statusCounts || {});
+        setMsg(`Loaded ${(res.estimates || []).length} recent QuickBooks estimates.`);
+      } else if (action === 'import_selected_estimate') {
+        setMsg(res.imported ? 'Estimate imported into Jobs.' : (res.errors?.[0] || 'Could not import estimate.'));
+      } else if (action === 'pull_vendors_and_employees') {
+        setQboWorkers(res.workers || []);
+        setMsg(`Loaded ${(res.workers || []).length} active QuickBooks Vendors (Subcontractors) & Employees.`);
       } else if (action === 'push_approved_time') {
-        setMsg(`Pushed ${res.pushed} approved shifts to QBO TimeActivity (${res.skipped} skipped — check employee QBO mapping).`);
+        setMsg(`Pushed ${res.pushed} approved shifts to QBO TimeActivity (${res.skipped} skipped — map crew to QBO Vendor below).`);
+        if (res.errors?.length) setErr(res.errors.join(' | '));
       } else if (action === 'push_approved_expenses') {
         setMsg(`Pushed ${res.pushed} approved expenses to QuickBooks.`);
       } else if (action === 'disconnect') {
@@ -76,8 +87,8 @@ export const QuickBooksPage: React.FC = () => {
     }
   };
 
-  const saveEmployeeMapping = async (profileId: string, qboEmployeeId: string) => {
-    await supabase.from('profiles').update({ qbo_employee_id: qboEmployeeId || null }).eq('id', profileId);
+  const saveWorkerMapping = async (profileId: string, qboRef: string) => {
+    await supabase.from('profiles').update({ qbo_employee_id: qboRef || null }).eq('id', profileId);
     await load();
   };
 
@@ -102,7 +113,10 @@ export const QuickBooksPage: React.FC = () => {
           {status?.connected && (
             <>
               <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => runAction('pull_estimates')}>
-                Pull Accepted Estimates Now
+                Pull Accepted Estimates
+              </button>
+              <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => runAction('list_estimates')}>
+                Browse QBO Estimates
               </button>
               <button type="button" className="btn btn-danger" disabled={busy} onClick={() => { if (window.confirm('Disconnect QuickBooks Online?')) runAction('disconnect'); }}>
                 Disconnect
@@ -111,6 +125,31 @@ export const QuickBooksPage: React.FC = () => {
           )}
         </div>
       </div>
+
+      {status?.connected && qboEstimates.length > 0 && (
+        <div className="card">
+          <h3>Recent QuickBooks Estimates</h3>
+          {estCounts && (
+            <p className="muted">
+              Status breakdown: {Object.entries(estCounts).map(([k, v]) => `${k} (${v})`).join(' · ')}
+            </p>
+          )}
+          {qboEstimates.map((est) => (
+            <div key={est.id} className="row between" style={{ padding: '8px 0', borderTop: '1px solid #E2E8F0' }}>
+              <div>
+                <strong className="mono">#{est.docNumber}</strong> — <strong>{est.customer}</strong>{' '}
+                <span className={`badge ${est.status === 'Accepted' ? 'badge-green' : est.status === 'Closed' ? 'badge-gray' : 'badge-warn'}`}>
+                  {est.status}
+                </span>
+                <div className="muted">{est.txnDate} · ${Number(est.total).toLocaleString()}</div>
+              </div>
+              <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => runAction('import_selected_estimate', { estimateId: est.id })}>
+                Import Job
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
 
       {status?.connected && (
         <>
@@ -128,7 +167,7 @@ export const QuickBooksPage: React.FC = () => {
             </div>
             <div className="action-row">
               <button type="button" className="btn btn-primary" disabled={busy} onClick={() => runAction('push_approved_time', { start: startDate, end: endDate })}>
-                Push Approved Time to QBO Payroll
+                Push Approved Time to QBO
               </button>
               <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => runAction('push_approved_expenses')}>
                 Push Approved Expenses
@@ -138,27 +177,28 @@ export const QuickBooksPage: React.FC = () => {
 
           <div className="card">
             <div className="row between" style={{ marginBottom: 10 }}>
-              <h3 style={{ margin: 0 }}>Map Crew to QuickBooks Employees</h3>
-              <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => runAction('pull_employees')}>
-                Load QBO Employees
+              <h3 style={{ margin: 0 }}>Map Crew to QBO Subcontractor / Vendor</h3>
+              <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => runAction('pull_vendors_and_employees')}>
+                Load QBO Vendors
               </button>
             </div>
+            <p className="muted">Multiple crew members working under the same subcontractor can be mapped to that subcontractor's QBO Vendor; each shift includes the worker's name in the description.</p>
             {profiles.map((p) => (
               <div key={p.id} className="row between" style={{ padding: '8px 0', borderTop: '1px solid #E2E8F0' }}>
                 <strong>{p.full_name}</strong>
-                {qboEmployees.length > 0 ? (
+                {qboWorkers.length > 0 ? (
                   <select
                     value={p.qbo_employee_id || ''}
-                    onChange={(e) => saveEmployeeMapping(p.id, e.target.value)}
-                    style={{ minHeight: 38, borderRadius: 8, padding: '4px 8px' }}
+                    onChange={(e) => saveWorkerMapping(p.id, e.target.value)}
+                    style={{ minHeight: 38, borderRadius: 8, padding: '4px 8px', maxWidth: '100%' }}
                   >
-                    <option value="">-- Select QBO Employee --</option>
-                    {qboEmployees.map((qe) => (
-                      <option key={qe.id} value={qe.id}>{qe.name} (#{qe.id})</option>
+                    <option value="">-- Select QBO Vendor / Sub --</option>
+                    {qboWorkers.map((qw) => (
+                      <option key={qw.key} value={qw.key}>{qw.name}</option>
                     ))}
                   </select>
                 ) : (
-                  <span className="muted mono">{p.qbo_employee_id ? `QBO #${p.qbo_employee_id}` : 'Unmapped'}</span>
+                  <span className="muted mono">{p.qbo_employee_id || 'Unmapped'}</span>
                 )}
               </div>
             ))}

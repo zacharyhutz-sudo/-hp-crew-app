@@ -160,27 +160,60 @@ export async function qboRequest(
   return data;
 }
 
-export async function pullAcceptedEstimates(admin: SupabaseClient) {
-  // TxnStatus is not queryable in QBO SQL WHERE clauses; fetch recent estimates and filter in code
+export async function fetchQboEstimates(admin: SupabaseClient) {
   const query = encodeURIComponent('SELECT * FROM Estimate ORDERBY MetaData.LastUpdatedTime DESC MAXRESULTS 100');
   const res = await qboRequest(admin, `query?query=${query}`);
   const allEstimates = res?.QueryResponse?.Estimate || [];
-  const accepted = allEstimates.filter((est: any) => est.TxnStatus === 'Accepted');
-  let imported = 0;
+  const statusCounts: Record<string, number> = {};
+  for (const est of allEstimates) {
+    const st = String(est.TxnStatus || 'Unknown');
+    statusCounts[st] = (statusCounts[st] || 0) + 1;
+  }
+  return { allEstimates, statusCounts };
+}
 
-  for (const est of accepted) {
+export async function importQboEstimates(
+  admin: SupabaseClient,
+  estimates: any[]
+) {
+  let imported = 0;
+  const errors: string[] = [];
+
+  for (const est of estimates) {
     const qboEstimateId = String(est.Id);
     const jobNumber = String(est.DocNumber || `QBO-${est.Id}`).trim();
     const customerName = String(est.CustomerRef?.name || 'QuickBooks Customer').trim();
     const qboCustomerId = est.CustomerRef?.value ? String(est.CustomerRef.value) : null;
     const addrObj = est.ShipAddr || est.BillAddr || {};
-    const address = [addrObj.Line1, addrObj.City, addrObj.CountrySubDivisionCode, addrObj.PostalCode]
-      .filter(Boolean)
-      .join(', ') || 'See QuickBooks Customer';
+    const address =
+      [addrObj.Line1, addrObj.City, addrObj.CountrySubDivisionCode, addrObj.PostalCode]
+        .filter(Boolean)
+        .join(', ') || 'See QuickBooks Customer';
     const contractAmount = Number(est.TotalAmt || 0);
 
-    const { error } = await admin.from('jobs').upsert(
-      {
+    // Check if a job already exists with this qbo_estimate_id OR job_number
+    const { data: existing } = await admin
+      .from('jobs')
+      .select('id')
+      .or(`qbo_estimate_id.eq.${qboEstimateId},job_number.eq.${jobNumber}`)
+      .limit(1)
+      .maybeSingle();
+
+    let error: any = null;
+    if (existing?.id) {
+      const res = await admin
+        .from('jobs')
+        .update({
+          qbo_estimate_id: qboEstimateId,
+          qbo_customer_id: qboCustomerId,
+          title: customerName,
+          address,
+          contract_amount: contractAmount
+        })
+        .eq('id', existing.id);
+      error = res.error;
+    } else {
+      const res = await admin.from('jobs').insert({
         qbo_estimate_id: qboEstimateId,
         qbo_customer_id: qboCustomerId,
         job_number: jobNumber,
@@ -188,9 +221,9 @@ export async function pullAcceptedEstimates(admin: SupabaseClient) {
         address,
         contract_amount: contractAmount,
         status: 'active'
-      },
-      { onConflict: 'qbo_estimate_id' }
-    );
+      });
+      error = res.error;
+    }
 
     await admin.from('qbo_sync_log').insert({
       direction: 'pull',
@@ -201,7 +234,27 @@ export async function pullAcceptedEstimates(admin: SupabaseClient) {
       error_message: error ? error.message : null
     });
 
-    if (!error) imported += 1;
+    if (error) errors.push(`#${jobNumber}: ${error.message}`);
+    else imported += 1;
   }
-  return { found: accepted.length, scanned: allEstimates.length, imported };
+
+  return { imported, errors };
+}
+
+export async function pullAcceptedEstimates(
+  admin: SupabaseClient,
+  allowedStatuses: string[] = ['Accepted']
+) {
+  const { allEstimates, statusCounts } = await fetchQboEstimates(admin);
+  const matching = allEstimates.filter((est: any) =>
+    allowedStatuses.includes(String(est.TxnStatus || ''))
+  );
+  const { imported, errors } = await importQboEstimates(admin, matching);
+  return {
+    scanned: allEstimates.length,
+    found: matching.length,
+    imported,
+    statusCounts,
+    errors
+  };
 }

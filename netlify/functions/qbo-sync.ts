@@ -1,6 +1,13 @@
 import type { Handler } from '@netlify/functions';
 import { requireApprover } from './_auth';
-import { getActiveQboConnection, qboRequest, pullAcceptedEstimates, revokeQboConnection } from './_qbo';
+import {
+  getActiveQboConnection,
+  qboRequest,
+  pullAcceptedEstimates,
+  fetchQboEstimates,
+  importQboEstimates,
+  revokeQboConnection
+} from './_qbo';
 
 function netTimeParts(entry: any): { hours: number; minutes: number } {
   const start = new Date(entry.clock_in_at).getTime();
@@ -13,6 +20,13 @@ function netTimeParts(entry: any): { hours: number; minutes: number } {
   }
   const totalMins = Math.max(0, Math.round((end - start - breakMs) / 60000));
   return { hours: Math.floor(totalMins / 60), minutes: totalMins % 60 };
+}
+
+/** Parses stored mapping like "Vendor:42" or "Employee:12" (defaults to Vendor if unprefixed) */
+function parseQboWorkerRef(raw: string): { type: 'Vendor' | 'Employee'; id: string } {
+  if (raw.startsWith('Employee:')) return { type: 'Employee', id: raw.slice(9) };
+  if (raw.startsWith('Vendor:')) return { type: 'Vendor', id: raw.slice(7) };
+  return { type: 'Vendor', id: raw };
 }
 
 export const handler: Handler = async (event) => {
@@ -45,19 +59,52 @@ export const handler: Handler = async (event) => {
       return { statusCode: 200, body: JSON.stringify(result) };
     }
 
+    if (body.action === 'list_estimates') {
+      const { allEstimates, statusCounts } = await fetchQboEstimates(admin);
+      const list = allEstimates.map((e: any) => ({
+        id: String(e.Id),
+        docNumber: String(e.DocNumber || `QBO-${e.Id}`),
+        customer: String(e.CustomerRef?.name || 'Customer'),
+        status: String(e.TxnStatus || 'Unknown'),
+        total: Number(e.TotalAmt || 0),
+        txnDate: e.TxnDate || ''
+      }));
+      return { statusCode: 200, body: JSON.stringify({ estimates: list, statusCounts }) };
+    }
+
+    if (body.action === 'import_selected_estimate') {
+      const { estimateId } = body;
+      const res = await qboRequest(admin, `estimate/${encodeURIComponent(String(estimateId))}`);
+      const est = res?.Estimate;
+      if (!est) throw new Error('Estimate not found in QuickBooks');
+      const out = await importQboEstimates(admin, [est]);
+      return { statusCode: 200, body: JSON.stringify(out) };
+    }
+
     if (body.action === 'pull_estimates') {
-      const result = await pullAcceptedEstimates(admin);
+      const statuses = Array.isArray(body.statuses) && body.statuses.length > 0
+        ? body.statuses
+        : ['Accepted'];
+      const result = await pullAcceptedEstimates(admin, statuses);
       return { statusCode: 200, body: JSON.stringify(result) };
     }
 
-    if (body.action === 'pull_employees') {
-      const q = encodeURIComponent('SELECT Id, DisplayName, Active FROM Employee WHERE Active = true MAXRESULTS 100');
-      const res = await qboRequest(admin, `query?query=${q}`);
-      const employees = (res?.QueryResponse?.Employee || []).map((e: any) => ({
-        id: String(e.Id),
-        name: String(e.DisplayName)
+    if (body.action === 'pull_vendors_and_employees') {
+      const vq = encodeURIComponent('SELECT Id, DisplayName, Active FROM Vendor WHERE Active = true MAXRESULTS 200');
+      const eq = encodeURIComponent('SELECT Id, DisplayName, Active FROM Employee WHERE Active = true MAXRESULTS 100');
+      const [vRes, eRes] = await Promise.all([
+        qboRequest(admin, `query?query=${vq}`).catch(() => ({ QueryResponse: {} })),
+        qboRequest(admin, `query?query=${eq}`).catch(() => ({ QueryResponse: {} }))
+      ]);
+      const vendors = (vRes?.QueryResponse?.Vendor || []).map((v: any) => ({
+        key: `Vendor:${v.Id}`,
+        name: `${v.DisplayName} (Sub/Vendor #${v.Id})`
       }));
-      return { statusCode: 200, body: JSON.stringify({ employees }) };
+      const employees = (eRes?.QueryResponse?.Employee || []).map((e: any) => ({
+        key: `Employee:${e.Id}`,
+        name: `${e.DisplayName} (Employee #${e.Id})`
+      }));
+      return { statusCode: 200, body: JSON.stringify({ workers: [...vendors, ...employees] }) };
     }
 
     if (body.action === 'push_approved_time') {
@@ -77,8 +124,8 @@ export const handler: Handler = async (event) => {
       const errors: string[] = [];
 
       for (const e of entries || []) {
-        const empId = e.profiles?.qbo_employee_id;
-        if (!empId) {
+        const rawRef = e.profiles?.qbo_employee_id;
+        if (!rawRef) {
           skipped += 1;
           continue;
         }
@@ -87,14 +134,19 @@ export const handler: Handler = async (event) => {
           skipped += 1;
           continue;
         }
+        const ref = parseQboWorkerRef(rawRef);
         const payload: any = {
-          NameOf: 'Employee',
-          EmployeeRef: { value: empId },
+          NameOf: ref.type,
           TxnDate: e.work_date,
           Hours: hours,
           Minutes: minutes,
-          Description: `Job #${e.jobs?.job_number || ''} ${e.jobs?.title || ''}`.trim()
+          Description: `${e.profiles?.full_name || 'Crew'} — Job #${e.jobs?.job_number || ''} ${e.jobs?.title || ''}`.trim()
         };
+        if (ref.type === 'Vendor') {
+          payload.VendorRef = { value: ref.id };
+        } else {
+          payload.EmployeeRef = { value: ref.id };
+        }
         if (e.jobs?.qbo_customer_id) {
           payload.CustomerRef = { value: e.jobs.qbo_customer_id };
         }
