@@ -1,6 +1,8 @@
+import crypto from 'crypto';
 import { SupabaseClient } from '@supabase/supabase-js';
 
 export const QBO_TOKEN_URL = 'https://oauth.platform.intuit.com/oauth2/v1/tokens/bearer';
+export const QBO_REVOKE_URL = 'https://developer.api.intuit.com/v2/oauth2/tokens/revoke';
 export const QBO_AUTH_URL = 'https://appcenter.intuit.com/connect/oauth2';
 export const QBO_MINOR_VERSION = '75';
 
@@ -19,6 +21,30 @@ export function getQboConfig() {
   return { clientId, clientSecret, redirectUri, env, apiBase };
 }
 
+/** HMAC-signed OAuth state for CSRF protection (15-minute expiry) */
+export function createSignedState(actorId: string): string {
+  const { clientSecret } = getQboConfig();
+  const nonce = crypto.randomBytes(12).toString('hex');
+  const ts = String(Date.now());
+  const payload = `${actorId}.${nonce}.${ts}`;
+  const sig = crypto.createHmac('sha256', clientSecret).update(payload).digest('hex').slice(0, 24);
+  return `${payload}.${sig}`;
+}
+
+export function verifySignedState(state: string): string {
+  const parts = state.split('.');
+  if (parts.length !== 4) throw new Error('Invalid OAuth state (CSRF check failed)');
+  const [actorId, nonce, ts, sig] = parts;
+  const ageMs = Date.now() - Number(ts);
+  if (isNaN(ageMs) || ageMs < 0 || ageMs > 15 * 60 * 1000) {
+    throw new Error('Expired OAuth state — please try connecting again');
+  }
+  const { clientSecret } = getQboConfig();
+  const expected = crypto.createHmac('sha256', clientSecret).update(`${actorId}.${nonce}.${ts}`).digest('hex').slice(0, 24);
+  if (sig !== expected) throw new Error('Invalid OAuth state signature (CSRF check failed)');
+  return actorId;
+}
+
 export async function getActiveQboConnection(admin: SupabaseClient) {
   const { env } = getQboConfig();
   const { data, error } = await admin
@@ -32,10 +58,6 @@ export async function getActiveQboConnection(admin: SupabaseClient) {
   return data;
 }
 
-/**
- * Ensures a fresh QBO access token and ALWAYS persists the newest rolling
- * refresh_token returned by Intuit.
- */
 export async function getFreshAccessToken(admin: SupabaseClient) {
   const conn = await getActiveQboConnection(admin);
   if (!conn) throw new Error('QuickBooks Online is not connected yet.');
@@ -60,9 +82,11 @@ export async function getFreshAccessToken(admin: SupabaseClient) {
     })
   });
 
+  const intuitTid = res.headers.get('intuit_tid') || 'none';
   const tok = await res.json();
   if (!res.ok || !tok.access_token) {
-    throw new Error(`QBO token refresh failed (${res.status}): ${tok.error_description || tok.error || 'Reconnect QBO'}`);
+    console.error('QBO token refresh failed', { status: res.status, intuit_tid: intuitTid });
+    throw new Error(`QBO token refresh failed (${res.status}, tid: ${intuitTid}): ${tok.error_description || tok.error || 'Reconnect QBO'}`);
   }
 
   const now = Date.now();
@@ -85,6 +109,26 @@ export async function getFreshAccessToken(admin: SupabaseClient) {
   return { accessToken: tok.access_token as string, realmId: conn.realm_id as string };
 }
 
+export async function revokeQboConnection(admin: SupabaseClient) {
+  const conn = await getActiveQboConnection(admin);
+  if (!conn) return { disconnected: true };
+
+  const { clientId, clientSecret } = getQboConfig();
+  const basic = Buffer.from(`${clientId}:${clientSecret}`).toString('base64');
+  const res = await fetch(QBO_REVOKE_URL, {
+    method: 'POST',
+    headers: {
+      Authorization: `Basic ${basic}`,
+      'Content-Type': 'application/json',
+      Accept: 'application/json'
+    },
+    body: JSON.stringify({ token: conn.refresh_token })
+  });
+  console.log('QBO revoke response', { status: res.status, intuit_tid: res.headers.get('intuit_tid') });
+  await admin.from('qbo_connections').delete().eq('id', conn.id);
+  return { disconnected: true };
+}
+
 export async function qboRequest(
   admin: SupabaseClient,
   path: string,
@@ -105,21 +149,26 @@ export async function qboRequest(
     body: options.body ? JSON.stringify(options.body) : undefined
   });
 
+  const intuitTid = res.headers.get('intuit_tid') || 'none';
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const fault = data?.Fault?.Error?.[0]?.Detail || data?.Fault?.Error?.[0]?.Message || `HTTP ${res.status}`;
-    throw new Error(`QBO API Error: ${fault}`);
+    console.error('QBO API error', { path, status: res.status, intuit_tid: intuitTid, fault });
+    throw new Error(`QBO API Error (tid: ${intuitTid}): ${fault}`);
   }
+  console.log('QBO API ok', { path, intuit_tid: intuitTid });
   return data;
 }
 
 export async function pullAcceptedEstimates(admin: SupabaseClient) {
-  const query = encodeURIComponent("SELECT * FROM Estimate WHERE TxnStatus = 'Accepted' MAXRESULTS 100");
+  // TxnStatus is not queryable in QBO SQL WHERE clauses; fetch recent estimates and filter in code
+  const query = encodeURIComponent('SELECT * FROM Estimate ORDERBY MetaData.LastUpdatedTime DESC MAXRESULTS 100');
   const res = await qboRequest(admin, `query?query=${query}`);
-  const estimates = res?.QueryResponse?.Estimate || [];
+  const allEstimates = res?.QueryResponse?.Estimate || [];
+  const accepted = allEstimates.filter((est: any) => est.TxnStatus === 'Accepted');
   let imported = 0;
 
-  for (const est of estimates) {
+  for (const est of accepted) {
     const qboEstimateId = String(est.Id);
     const jobNumber = String(est.DocNumber || `QBO-${est.Id}`).trim();
     const customerName = String(est.CustomerRef?.name || 'QuickBooks Customer').trim();
@@ -154,5 +203,5 @@ export async function pullAcceptedEstimates(admin: SupabaseClient) {
 
     if (!error) imported += 1;
   }
-  return { found: estimates.length, imported };
+  return { found: accepted.length, scanned: allEstimates.length, imported };
 }

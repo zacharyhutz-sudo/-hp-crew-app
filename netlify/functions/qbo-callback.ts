@@ -1,6 +1,6 @@
 import type { Handler } from '@netlify/functions';
 import { getAdminClient } from './_auth';
-import { getQboConfig, QBO_TOKEN_URL } from './_qbo';
+import { getQboConfig, verifySignedState, QBO_TOKEN_URL } from './_qbo';
 
 export const handler: Handler = async (event) => {
   const siteUrl = process.env.SITE_URL || '/';
@@ -13,6 +13,7 @@ export const handler: Handler = async (event) => {
       return { statusCode: 302, headers: { Location: `${siteUrl}?qbo=error` }, body: '' };
     }
 
+    const actorId = verifySignedState(state);
     const { clientId, clientSecret, redirectUri, env } = getQboConfig();
     const basic = Buffer.from(`${clientId}:${clientSecret}`).toString('base64');
 
@@ -30,15 +31,16 @@ export const handler: Handler = async (event) => {
       })
     });
 
+    const intuitTid = res.headers.get('intuit_tid') || 'none';
     const tok = await res.json();
     if (!res.ok || !tok.access_token || !tok.refresh_token) {
+      console.error('QBO callback exchange failed', { status: res.status, intuit_tid: intuitTid });
       throw new Error(tok.error_description || 'Token exchange failed');
     }
 
     const now = Date.now();
     const accessExp = new Date(now + (tok.expires_in || 3600) * 1000).toISOString();
     const refreshExp = new Date(now + (tok.x_refresh_token_expires_in || 8726400) * 1000).toISOString();
-    const actorId = state.includes('.') ? state.split('.')[0] : null;
 
     const admin = getAdminClient();
     await admin.from('qbo_connections').upsert(

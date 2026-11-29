@@ -65,6 +65,8 @@ export const QuickBooksPage: React.FC = () => {
         setMsg(`Pushed ${res.pushed} approved shifts to QBO TimeActivity (${res.skipped} skipped — check employee QBO mapping).`);
       } else if (action === 'push_approved_expenses') {
         setMsg(`Pushed ${res.pushed} approved expenses to QuickBooks.`);
+      } else if (action === 'disconnect') {
+        setMsg('QuickBooks Online disconnected.');
       }
       await load();
     } catch (e: any) {
@@ -100,6 +102,9 @@ export const QuickBooksPage: React.FC = () => {
           {status?.connected && (
             <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => runAction('pull_estimates')}>
               Pull Accepted Estimates Now
+            </button>
+            <button type="button" className="btn btn-danger" disabled={busy} onClick={() => { if (window.confirm('Disconnect QuickBooks Online?')) runAction('disconnect'); }}>
+              Disconnect
             </button>
           )}
         </div>

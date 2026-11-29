@@ -1,6 +1,6 @@
 import type { Handler } from '@netlify/functions';
 import { requireApprover } from './_auth';
-import { getActiveQboConnection, qboRequest, pullAcceptedEstimates } from './_qbo';
+import { getActiveQboConnection, qboRequest, pullAcceptedEstimates, revokeQboConnection } from './_qbo';
 
 function netTimeParts(entry: any): { hours: number; minutes: number } {
   const start = new Date(entry.clock_in_at).getTime();
@@ -38,6 +38,11 @@ export const handler: Handler = async (event) => {
           logs: logs || []
         })
       };
+    }
+
+    if (body.action === 'disconnect') {
+      const result = await revokeQboConnection(admin);
+      return { statusCode: 200, body: JSON.stringify(result) };
     }
 
     if (body.action === 'pull_estimates') {
