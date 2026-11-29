@@ -100,12 +100,14 @@ export const QuickBooksPage: React.FC = () => {
             {status?.connected ? 'Reconnect QuickBooks Online' : 'Connect QuickBooks Online'}
           </button>
           {status?.connected && (
-            <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => runAction('pull_estimates')}>
-              Pull Accepted Estimates Now
-            </button>
-            <button type="button" className="btn btn-danger" disabled={busy} onClick={() => { if (window.confirm('Disconnect QuickBooks Online?')) runAction('disconnect'); }}>
-              Disconnect
-            </button>
+            <>
+              <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => runAction('pull_estimates')}>
+                Pull Accepted Estimates Now
+              </button>
+              <button type="button" className="btn btn-danger" disabled={busy} onClick={() => { if (window.confirm('Disconnect QuickBooks Online?')) runAction('disconnect'); }}>
+                Disconnect
+              </button>
+            </>
           )}
         </div>
       </div>
