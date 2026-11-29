@@ -36,6 +36,7 @@ export const JobProgressPage: React.FC = () => {
 
   const actualDaysByJob = new Map<string, number>();
   for (const e of entries) {
+    if (!e.job_id) continue;
     const hrs = computeNetHours(e);
     actualDaysByJob.set(e.job_id, (actualDaysByJob.get(e.job_id) || 0) + hrs / 8);
   }
