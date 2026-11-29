@@ -90,8 +90,9 @@ export const TodayPage: React.FC = () => {
             <strong className="mono">{formatElapsed(activeEntry.clock_in_at, activeEntry.time_breaks)}</strong>
           </div>
           <h3 style={{ marginTop: 10 }}>
-            {activeEntry.jobs?.job_number ? `#${activeEntry.jobs.job_number} — ` : ''}
-            {activeEntry.jobs?.title}
+            {activeEntry.jobs
+              ? `${activeEntry.jobs.job_number ? `#${activeEntry.jobs.job_number} — ` : ''}${activeEntry.jobs.title}`
+              : t('unassignedJob')}
           </h3>
           <p className="muted">
             {t('clockedInSince')}: {formatTimeNY(activeEntry.clock_in_at, lang)}
@@ -101,25 +102,13 @@ export const TodayPage: React.FC = () => {
               {t('onBreak')} ({formatTimeNY(activeBreak.break_start_at, lang)})
             </div>
           )}
-          <div className="row" style={{ marginTop: 12 }}>
+          <div className="action-row" style={{ marginTop: 12 }}>
             {activeBreak ? (
-              <button
-                type="button"
-                className="btn btn-primary"
-                style={{ flex: 1 }}
-                disabled={busy}
-                onClick={() => runRpc('end_break')}
-              >
+              <button type="button" className="btn btn-primary" style={{ flex: 1 }} disabled={busy} onClick={() => runRpc('end_break')}>
                 {t('endBreak')}
               </button>
             ) : (
-              <button
-                type="button"
-                className="btn btn-secondary"
-                style={{ flex: 1 }}
-                disabled={busy}
-                onClick={() => runRpc('start_break')}
-              >
+              <button type="button" className="btn btn-secondary" style={{ flex: 1 }} disabled={busy} onClick={() => runRpc('start_break')}>
                 {t('startBreak')}
               </button>
             )}
@@ -128,11 +117,7 @@ export const TodayPage: React.FC = () => {
               className="btn btn-danger"
               style={{ flex: 1 }}
               disabled={busy}
-              onClick={() => {
-                if (window.confirm(t('confirmClockOut'))) {
-                  runRpc('clock_out');
-                }
-              }}
+              onClick={() => { if (window.confirm(t('confirmClockOut'))) runRpc('clock_out'); }}
             >
               {t('clockOut')}
             </button>
@@ -140,8 +125,29 @@ export const TodayPage: React.FC = () => {
         </div>
       )}
 
+      {/* Quick Unassigned Clock-In Card (Always available when not clocked into an unassigned shift) */}
+      {!activeEntry && (
+        <div className="card">
+          <div className="row between">
+            <div>
+              <h3 style={{ margin: 0 }}>{t('clockIn')}</h3>
+              <p className="muted" style={{ margin: '4px 0 0' }}>{t('unassignedJob')}</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="btn btn-primary btn-block"
+            style={{ marginTop: 12 }}
+            disabled={busy}
+            onClick={() => runRpc('clock_in', { p_job_id: null })}
+          >
+            {t('clockInUnassigned')}
+          </button>
+        </div>
+      )}
+
       {/* Today's Assignments */}
-      <h2 style={{ margin: '8px 0 12px' }}>{t('todaysAssignment')}</h2>
+      <h2 style={{ margin: '8px 0 12px', fontSize: 19 }}>{t('todaysAssignment')}</h2>
       {assignments.length === 0 ? (
         <div className="card">
           <h3>{t('noJobAssigned')}</h3>
@@ -171,9 +177,11 @@ export const TodayPage: React.FC = () => {
               {(a.start_time || a.end_time) && (
                 <p className="muted">{a.start_time || ''} {a.end_time ? `– ${a.end_time}` : ''}</p>
               )}
-              <p style={{ margin: '8px 0' }}>
-                <strong>{t('doorCode')}:</strong> <span className="mono">{job.access_code}</span>
-              </p>
+              {job.access_code && (
+                <p style={{ margin: '8px 0' }}>
+                  <strong>{t('doorCode')}:</strong> <span className="mono">{job.access_code}</span>
+                </p>
+              )}
               {job.contact_info && (
                 <p className="muted"><strong>{t('supervisorContact')}:</strong> {job.contact_info}</p>
               )}
@@ -182,18 +190,12 @@ export const TodayPage: React.FC = () => {
               )}
               {a.notes && <p className="muted">{a.notes}</p>}
 
-              <div className="row" style={{ marginTop: 14 }}>
+              <div className="action-row" style={{ marginTop: 14 }}>
                 <a className="btn btn-secondary" href={mapsUrl} target="_blank" rel="noopener noreferrer" style={{ flex: 1 }}>
                   {t('viewDirections')}
                 </a>
                 {!a.acknowledged_at ? (
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    style={{ flex: 1 }}
-                    disabled={busy}
-                    onClick={() => acknowledge(a.id)}
-                  >
+                  <button type="button" className="btn btn-secondary" style={{ flex: 1 }} disabled={busy} onClick={() => acknowledge(a.id)}>
                     {t('acknowledgeSchedule')}
                   </button>
                 ) : (

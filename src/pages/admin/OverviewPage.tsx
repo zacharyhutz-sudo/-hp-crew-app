@@ -58,7 +58,7 @@ export const OverviewPage: React.FC = () => {
           <h3>{t('clockedInNow')}</h3>
           {clockedInToday.map((e) => (
             <p key={e.id} style={{ margin: '6px 0' }}>
-              <strong>{e.profiles?.full_name}</strong> — #{e.jobs?.job_number} {e.jobs?.title} ({formatTimeNY(e.clock_in_at, lang)})
+              <strong>{e.profiles?.full_name}</strong> — {e.jobs ? `#${e.jobs.job_number} ${e.jobs.title}` : 'General / Unassigned'} ({formatTimeNY(e.clock_in_at, lang)})
             </p>
           ))}
         </div>
@@ -69,7 +69,7 @@ export const OverviewPage: React.FC = () => {
           <h3>{t('missingClockOuts')}</h3>
           {missingClockOuts.map((e) => (
             <p key={e.id} style={{ margin: '6px 0' }}>
-              <strong>{e.profiles?.full_name}</strong> — {e.work_date} (#{e.jobs?.job_number} {e.jobs?.title})
+              <strong>{e.profiles?.full_name}</strong> — {e.work_date} ({e.jobs ? `#${e.jobs.job_number} ${e.jobs.title}` : 'General / Unassigned'})
             </p>
           ))}
         </div>

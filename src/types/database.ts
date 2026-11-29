@@ -53,7 +53,7 @@ export interface TimeBreak {
 export interface TimeEntry {
   id: string;
   employee_id: string;
-  job_id: string;
+  job_id: string | null;
   work_date: string;
   clock_in_at: string;
   clock_out_at: string | null;

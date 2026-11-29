@@ -94,7 +94,7 @@ export const TimeReviewPage: React.FC = () => {
               <tr key={e.id}>
                 <td>{formatShortDate(e.work_date, lang)}</td>
                 <td><strong>{e.profiles?.full_name}</strong></td>
-                <td>#{e.jobs?.job_number} {e.jobs?.title}</td>
+                <td>{e.jobs ? `#${e.jobs.job_number} ${e.jobs.title}` : 'General / Unassigned'}</td>
                 <td>{formatTimeNY(e.clock_in_at, lang)} – {formatTimeNY(e.clock_out_at, lang)}</td>
                 <td><strong>{computeNetHours(e).toFixed(2)}</strong></td>
                 <td>

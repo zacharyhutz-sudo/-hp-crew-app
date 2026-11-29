@@ -2,7 +2,11 @@ import React from 'react';
 import { useLang } from '../i18n/LanguageContext';
 import { Profile } from '../types/database';
 
-export type AdminTab =
+export type AppTab =
+  | 'today'
+  | 'emp_schedule'
+  | 'hours'
+  | 'field'
   | 'overview'
   | 'schedule'
   | 'jobs'
@@ -22,8 +26,8 @@ export type AdminTab =
 interface SidebarProps {
   open: boolean;
   onClose: () => void;
-  activeTab: AdminTab;
-  onSelect: (tab: AdminTab) => void;
+  activeTab: AppTab;
+  onSelect: (tab: AppTab) => void;
   profile: Profile;
 }
 
@@ -38,24 +42,30 @@ const Icon: React.FC<{ name: string }> = ({ name }) => {
     strokeLinejoin: 'round' as const
   };
   switch (name) {
+    case 'today':
+    case 'review':
+    case 'hours':
+      return <svg {...props}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>;
     case 'overview':
       return <svg {...props}><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>;
     case 'schedule':
+    case 'emp_schedule':
       return <svg {...props}><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>;
     case 'jobs':
       return <svg {...props}><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>;
     case 'progress':
+    case 'margin':
       return <svg {...props}><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>;
     case 'execution':
+    case 'field':
       return <svg {...props}><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>;
     case 'scope':
+    case 'quickbooks':
       return <svg {...props}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>;
     case 'subs':
       return <svg {...props}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>;
     case 'fleet':
       return <svg {...props}><rect x="1" y="3" width="15" height="13" rx="1"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>;
-    case 'review':
-      return <svg {...props}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>;
     case 'expenses':
       return <svg {...props}><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>;
     case 'reports':
@@ -67,47 +77,66 @@ const Icon: React.FC<{ name: string }> = ({ name }) => {
 
 export const Sidebar: React.FC<SidebarProps> = ({ open, onClose, activeTab, onSelect, profile }) => {
   const { t } = useLang();
+  const isAdmin = profile.role === 'approver' || profile.role === 'office';
   const isApprover = profile.role === 'approver';
 
-  const groups: { label: string; items: { id: AdminTab; title: string }[] }[] = [
-    {
-      label: t('navGroupDailyOps'),
-      items: [
-        { id: 'overview', title: t('navOverview') },
-        { id: 'schedule', title: t('navSchedule') },
-        { id: 'jobs', title: t('navJobs') }
+  const groups: { label: string; items: { id: AppTab; title: string }[] }[] = isAdmin
+    ? [
+        {
+          label: t('navGroupDailyOps'),
+          items: [
+            { id: 'overview', title: t('navOverview') },
+            { id: 'schedule', title: t('navSchedule') },
+            { id: 'jobs', title: t('navJobs') }
+          ]
+        },
+        {
+          label: t('navGroupFieldProd'),
+          items: [
+            { id: 'progress', title: t('navProgress') },
+            { id: 'execution', title: t('navExecution') },
+            { id: 'scope', title: t('navScopePos') }
+          ]
+        },
+        {
+          label: t('navGroupResources'),
+          items: [
+            { id: 'subs', title: t('navSubs') },
+            { id: 'fleet', title: t('navFleetTools') }
+          ]
+        },
+        ...(isApprover
+          ? [
+              {
+                label: t('navGroupPayrollAdmin'),
+                items: [
+                  { id: 'review' as AppTab, title: t('navTimeReview') },
+                  { id: 'expenses' as AppTab, title: t('navExpenses') },
+                  { id: 'reports' as AppTab, title: t('navReports') },
+                  { id: 'margin' as AppTab, title: t('navMargin') },
+                  { id: 'quickbooks' as AppTab, title: t('navQuickBooks') },
+                  { id: 'team' as AppTab, title: t('navEmployees') }
+                ]
+              }
+            ]
+          : [])
       ]
-    },
-    {
-      label: t('navGroupFieldProd'),
-      items: [
-        { id: 'progress', title: t('navProgress') },
-        { id: 'execution', title: t('navExecution') },
-        { id: 'scope', title: t('navScopePos') }
-      ]
-    },
-    {
-      label: t('navGroupResources'),
-      items: [
-        { id: 'subs', title: t('navSubs') },
-        { id: 'fleet', title: t('navFleetTools') }
-      ]
-    }
-  ];
-
-  if (isApprover) {
-    groups.push({
-      label: t('navGroupPayrollAdmin'),
-      items: [
-        { id: 'review', title: t('navTimeReview') },
-        { id: 'expenses', title: t('navExpenses') },
-        { id: 'reports', title: t('navReports') },
-        { id: 'margin', title: t('navMargin') },
-        { id: 'quickbooks', title: t('navQuickBooks') },
-        { id: 'team', title: t('navEmployees') }
-      ]
-    });
-  }
+    : [
+        {
+          label: t('navGroupMyWork'),
+          items: [
+            { id: 'today', title: t('navToday') },
+            { id: 'emp_schedule', title: t('navSchedule') },
+            { id: 'hours', title: t('navMyHours') }
+          ]
+        },
+        {
+          label: t('navGroupField'),
+          items: [
+            { id: 'field', title: t('navField') }
+          ]
+        }
+      ];
 
   const initials = profile.full_name
     .split(' ')
@@ -116,7 +145,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ open, onClose, activeTab, onSe
     .slice(0, 2)
     .toUpperCase();
 
-  const pick = (id: AdminTab) => {
+  const roleLabel = isApprover
+    ? t('roleApprover')
+    : profile.role === 'office'
+    ? t('roleOffice')
+    : t('roleEmployee');
+
+  const pick = (id: AppTab) => {
     onSelect(id);
     onClose();
   };
@@ -166,7 +201,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ open, onClose, activeTab, onSe
                 {profile.full_name}
               </div>
               <div className="muted" style={{ fontSize: 12 }}>
-                {isApprover ? t('roleApprover') : t('roleOffice')}
+                {roleLabel}
               </div>
             </div>
           </button>

@@ -175,5 +175,14 @@
   "navGroupPayrollAdmin": "Nómina y admin",
   "menu": "Menú",
   "navQuickBooks": "QuickBooks",
-  "navMargin": "Margen 30%"
+  "navMargin": "Margen 30%",
+  "navGroupMyWork": "Mi trabajo",
+  "navGroupField": "Campo",
+  "clockInUnassigned": "Registrar entrada (General / Sin trabajo)",
+  "unassignedJob": "General / Sin trabajo asignado",
+  "editTime": "Editar horario",
+  "clockInLabel": "Entrada",
+  "clockOutLabel": "Salida",
+  "editReasonLabel": "Nota / motivo (opcional)",
+  "timeUpdated": "Registro de tiempo actualizado."
 }

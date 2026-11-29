@@ -5,15 +5,33 @@ import { useLang } from '../../i18n/LanguageContext';
 import { TimeEntry } from '../../types/database';
 import { todayNY, getPayWeekRange, shiftDate, formatShortDate, formatTimeNY, computeNetHours, computeBreakMinutes } from '../../lib/dates';
 
+function toLocalDatetimeInput(iso: string | null): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 export const MyHoursPage: React.FC = () => {
   const { profile } = useAuth();
   const { lang, t } = useLang();
   const [anchorDate, setAnchorDate] = useState(todayNY());
   const [entries, setEntries] = useState<TimeEntry[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // Edit time state
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editIn, setEditIn] = useState('');
+  const [editOut, setEditOut] = useState('');
+  const [editReason, setEditReason] = useState('');
+
+  // Correction note state
   const [correctingId, setCorrectingId] = useState<string | null>(null);
   const [reason, setReason] = useState('');
+
   const [notice, setNotice] = useState<string | null>(null);
+  const [errMsg, setErrMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const range = getPayWeekRange(anchorDate);
 
@@ -31,11 +49,39 @@ export const MyHoursPage: React.FC = () => {
     setLoading(false);
   }, [profile, range.start, range.end]);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  useEffect(() => { load(); }, [load]);
 
   const totalHours = entries.reduce((sum, e) => sum + computeNetHours(e), 0);
+
+  const startEdit = (entry: TimeEntry) => {
+    setCorrectingId(null);
+    setErrMsg(null);
+    setNotice(null);
+    setEditingId(entry.id);
+    setEditIn(toLocalDatetimeInput(entry.clock_in_at));
+    setEditOut(toLocalDatetimeInput(entry.clock_out_at));
+    setEditReason('');
+  };
+
+  const saveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingId || !editIn) return;
+    setBusy(true); setErrMsg(null); setNotice(null);
+    const { error } = await supabase.rpc('update_own_time_entry', {
+      p_entry_id: editingId,
+      p_clock_in_at: new Date(editIn).toISOString(),
+      p_clock_out_at: editOut ? new Date(editOut).toISOString() : null,
+      p_reason: editReason.trim() || 'Employee time adjustment'
+    });
+    setBusy(false);
+    if (error) {
+      setErrMsg(error.message);
+      return;
+    }
+    setEditingId(null);
+    setNotice(t('timeUpdated'));
+    await load();
+  };
 
   const submitCorrection = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -76,6 +122,7 @@ export const MyHoursPage: React.FC = () => {
       </div>
 
       {notice && <div className="alert alert-ok">{notice}</div>}
+      {errMsg && <div className="alert alert-error">{errMsg}</div>}
 
       {loading ? (
         <div className="card">{t('loading')}</div>
@@ -107,7 +154,7 @@ export const MyHoursPage: React.FC = () => {
                 <span className={`badge ${statusClass}`}>{statusText}</span>
               </div>
               <p style={{ margin: '6px 0 4px' }}>
-                #{entry.jobs?.job_number} {entry.jobs?.title}
+                {entry.jobs ? `#${entry.jobs.job_number} ${entry.jobs.title}` : t('unassignedJob')}
               </p>
               <p className="muted">
                 {formatTimeNY(entry.clock_in_at, lang)} – {formatTimeNY(entry.clock_out_at, lang)}
@@ -115,14 +162,37 @@ export const MyHoursPage: React.FC = () => {
               </p>
 
               {entry.status !== 'approved' && (
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  style={{ marginTop: 8 }}
-                  onClick={() => setCorrectingId(entry.id)}
-                >
-                  {t('requestCorrection')}
-                </button>
+                <div className="row" style={{ marginTop: 10 }}>
+                  <button type="button" className="btn btn-primary btn-sm" onClick={() => startEdit(entry)}>
+                    {t('editTime')}
+                  </button>
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => { setEditingId(null); setCorrectingId(entry.id); }}>
+                    {t('requestCorrection')}
+                  </button>
+                </div>
+              )}
+
+              {editingId === entry.id && (
+                <form onSubmit={saveEdit} style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid #E2E8F0' }}>
+                  <div className="row">
+                    <div className="field" style={{ flex: 1 }}>
+                      <label>{t('clockInLabel')}</label>
+                      <input type="datetime-local" value={editIn} onChange={(e) => setEditIn(e.target.value)} required />
+                    </div>
+                    <div className="field" style={{ flex: 1 }}>
+                      <label>{t('clockOutLabel')}</label>
+                      <input type="datetime-local" value={editOut} onChange={(e) => setEditOut(e.target.value)} />
+                    </div>
+                  </div>
+                  <div className="field">
+                    <label>{t('editReasonLabel')}</label>
+                    <input value={editReason} onChange={(e) => setEditReason(e.target.value)} placeholder="Forgot to clock out at 4:00 PM" />
+                  </div>
+                  <div className="action-row">
+                    <button type="submit" className="btn btn-primary btn-sm" disabled={busy}>{t('save')}</button>
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => setEditingId(null)}>{t('cancel')}</button>
+                  </div>
+                </form>
               )}
 
               {correctingId === entry.id && (
@@ -131,7 +201,7 @@ export const MyHoursPage: React.FC = () => {
                     <label>{t('correctionReason')}</label>
                     <textarea value={reason} onChange={(e) => setReason(e.target.value)} required />
                   </div>
-                  <div className="row">
+                  <div className="action-row">
                     <button type="submit" className="btn btn-primary btn-sm">{t('submitCorrection')}</button>
                     <button type="button" className="btn btn-secondary btn-sm" onClick={() => setCorrectingId(null)}>{t('cancel')}</button>
                   </div>

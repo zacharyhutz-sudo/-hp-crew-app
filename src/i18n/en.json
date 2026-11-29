@@ -175,5 +175,14 @@
   "navGroupPayrollAdmin": "Payroll & Admin",
   "menu": "Menu",
   "navQuickBooks": "QuickBooks",
-  "navMargin": "30% Margin"
+  "navMargin": "30% Margin",
+  "navGroupMyWork": "My Work",
+  "navGroupField": "Field",
+  "clockInUnassigned": "Clock in (General / Unassigned)",
+  "unassignedJob": "General / Unassigned",
+  "editTime": "Edit time",
+  "clockInLabel": "Clock in",
+  "clockOutLabel": "Clock out",
+  "editReasonLabel": "Note / reason (optional)",
+  "timeUpdated": "Time entry updated."
 }

@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { LanguageProvider, useLang } from './i18n/LanguageContext';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { Header } from './components/Header';
-import { Sidebar, AdminTab } from './components/Sidebar';
+import { Sidebar, AppTab } from './components/Sidebar';
 import { LoginPage } from './pages/LoginPage';
 import { AccountPage } from './pages/AccountPage';
 import { TodayPage } from './pages/employee/TodayPage';
@@ -27,9 +27,16 @@ import { ProfitabilityPage } from './pages/admin/ProfitabilityPage';
 const AppShell: React.FC = () => {
   const { profile, loading } = useAuth();
   const { t } = useLang();
-  const [empTab, setEmpTab] = useState<'today' | 'schedule' | 'hours' | 'field' | 'account'>('today');
-  const [adminTab, setAdminTab] = useState<AdminTab>('overview');
+  const [activeTab, setActiveTab] = useState<AppTab>('today');
   const [drawerOpen, setDrawerOpen] = useState(false);
+
+  const isAdmin = profile?.role === 'approver' || profile?.role === 'office';
+  const isApprover = profile?.role === 'approver';
+
+  useEffect(() => {
+    if (!profile) return;
+    setActiveTab(profile.role === 'employee' ? 'today' : 'overview');
+  }, [profile?.id, profile?.role]);
 
   if (loading) {
     return (
@@ -49,10 +56,11 @@ const AppShell: React.FC = () => {
     );
   }
 
-  const isAdmin = profile.role === 'approver' || profile.role === 'office';
-  const isApprover = profile.role === 'approver';
-
-  const tabTitles: Record<AdminTab, string> = {
+  const tabTitles: Record<AppTab, string> = {
+    today: t('navToday'),
+    emp_schedule: t('navSchedule'),
+    hours: t('navMyHours'),
+    field: t('navField'),
     overview: t('navOverview'),
     schedule: t('navSchedule'),
     jobs: t('navJobs'),
@@ -70,63 +78,47 @@ const AppShell: React.FC = () => {
     account: t('navAccount')
   };
 
-  if (isAdmin) {
-    return (
-      <>
-        <Header
-          showMenuButton
-          onMenuClick={() => setDrawerOpen((v) => !v)}
-          sectionTitle={tabTitles[adminTab]}
-        />
-        <div className="app-shell">
-          <Sidebar
-            open={drawerOpen}
-            onClose={() => setDrawerOpen(false)}
-            activeTab={adminTab}
-            onSelect={setAdminTab}
-            profile={profile}
-          />
-          <main className="main-pane">
-            <div className="container view-animate" key={adminTab}>
-              {adminTab === 'overview' && <OverviewPage />}
-              {adminTab === 'schedule' && <AdminSchedulePage />}
-              {adminTab === 'jobs' && <JobsPage />}
-              {adminTab === 'progress' && <JobProgressPage />}
-              {adminTab === 'execution' && <OperationsPage />}
-              {adminTab === 'scope' && <ScopePurchasingPage />}
-              {adminTab === 'subs' && <SubcontractorsPage />}
-              {adminTab === 'fleet' && <FleetToolsPage />}
-              {adminTab === 'expenses' && isApprover && <AdminExpensesPage />}
-              {adminTab === 'review' && isApprover && <TimeReviewPage />}
-              {adminTab === 'team' && isApprover && <EmployeesPage />}
-              {adminTab === 'reports' && isApprover && <ReportsPage />}
-              {adminTab === 'margin' && isApprover && <ProfitabilityPage />}
-              {adminTab === 'quickbooks' && isApprover && <QuickBooksPage />}
-              {adminTab === 'account' && <AccountPage />}
-            </div>
-          </main>
-        </div>
-      </>
-    );
-  }
-
   return (
     <>
-      <Header />
-      <div className="container view-animate" key={empTab}>
-        {empTab === 'today' && <TodayPage />}
-        {empTab === 'schedule' && <SchedulePage />}
-        {empTab === 'hours' && <MyHoursPage />}
-        {empTab === 'field' && <FieldHubPage />}
-        {empTab === 'account' && <AccountPage />}
+      <Header
+        showMenuButton
+        onMenuClick={() => setDrawerOpen((v) => !v)}
+        sectionTitle={tabTitles[activeTab]}
+      />
+      <div className="app-shell">
+        <Sidebar
+          open={drawerOpen}
+          onClose={() => setDrawerOpen(false)}
+          activeTab={activeTab}
+          onSelect={setActiveTab}
+          profile={profile}
+        />
+        <main className="main-pane">
+          <div className="container view-animate" key={activeTab}>
+            {!isAdmin && activeTab === 'today' && <TodayPage />}
+            {!isAdmin && activeTab === 'emp_schedule' && <SchedulePage />}
+            {!isAdmin && activeTab === 'hours' && <MyHoursPage />}
+            {!isAdmin && activeTab === 'field' && <FieldHubPage />}
+
+            {isAdmin && activeTab === 'overview' && <OverviewPage />}
+            {isAdmin && activeTab === 'schedule' && <AdminSchedulePage />}
+            {isAdmin && activeTab === 'jobs' && <JobsPage />}
+            {isAdmin && activeTab === 'progress' && <JobProgressPage />}
+            {isAdmin && activeTab === 'execution' && <OperationsPage />}
+            {isAdmin && activeTab === 'scope' && <ScopePurchasingPage />}
+            {isAdmin && activeTab === 'subs' && <SubcontractorsPage />}
+            {isAdmin && activeTab === 'fleet' && <FleetToolsPage />}
+            {isApprover && activeTab === 'expenses' && <AdminExpensesPage />}
+            {isApprover && activeTab === 'review' && <TimeReviewPage />}
+            {isApprover && activeTab === 'team' && <EmployeesPage />}
+            {isApprover && activeTab === 'reports' && <ReportsPage />}
+            {isApprover && activeTab === 'margin' && <ProfitabilityPage />}
+            {isApprover && activeTab === 'quickbooks' && <QuickBooksPage />}
+
+            {activeTab === 'account' && <AccountPage />}
+          </div>
+        </main>
       </div>
-      <nav className="bottom-nav">
-        <button type="button" className={`nav-item ${empTab === 'today' ? 'active' : ''}`} onClick={() => setEmpTab('today')}>{t('navToday')}</button>
-        <button type="button" className={`nav-item ${empTab === 'schedule' ? 'active' : ''}`} onClick={() => setEmpTab('schedule')}>{t('navSchedule')}</button>
-        <button type="button" className={`nav-item ${empTab === 'hours' ? 'active' : ''}`} onClick={() => setEmpTab('hours')}>{t('navMyHours')}</button>
-        <button type="button" className={`nav-item ${empTab === 'field' ? 'active' : ''}`} onClick={() => setEmpTab('field')}>{t('navField')}</button>
-        <button type="button" className={`nav-item ${empTab === 'account' ? 'active' : ''}`} onClick={() => setEmpTab('account')}>{t('navAccount')}</button>
-      </nav>
     </>
   );
 };
