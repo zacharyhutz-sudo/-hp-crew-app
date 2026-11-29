@@ -15,6 +15,8 @@ export type AdminTab =
   | 'review'
   | 'team'
   | 'reports'
+  | 'margin'
+  | 'quickbooks'
   | 'account';
 
 interface SidebarProps {
@@ -100,6 +102,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ open, onClose, activeTab, onSe
         { id: 'review', title: t('navTimeReview') },
         { id: 'expenses', title: t('navExpenses') },
         { id: 'reports', title: t('navReports') },
+        { id: 'margin', title: t('navMargin') },
+        { id: 'quickbooks', title: t('navQuickBooks') },
         { id: 'team', title: t('navEmployees') }
       ]
     });

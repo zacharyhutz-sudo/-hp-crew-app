@@ -8,6 +8,7 @@ export interface Profile {
   role: UserRole;
   preferred_lang: 'en' | 'es';
   is_active: boolean;
+  qbo_employee_id?: string | null;
   created_at: string;
 }
 
@@ -22,6 +23,9 @@ export interface Job {
   instructions_es: string | null;
   site_ready: boolean;
   planned_crew_days?: number;
+  qbo_customer_id?: string | null;
+  qbo_estimate_id?: string | null;
+  contract_amount?: number;
   status: 'active' | 'archived';
   created_at: string;
 }
@@ -83,6 +87,7 @@ export interface Subcontractor {
   payment_terms: string | null;
   w9_path: string | null;
   is_active: boolean;
+  qbo_employee_id?: string | null;
   created_at: string;
   subcontractor_certificates?: SubcontractorCertificate[];
 }
@@ -157,4 +162,10 @@ export interface DailyReport {
   created_at: string;
   jobs?: Pick<Job, 'id' | 'job_number' | 'title'>;
   profiles?: Pick<Profile, 'id' | 'full_name'>;
+}
+
+export interface LaborRate {
+  employee_id: string;
+  hourly_cost: number;
+  updated_at: string;
 }

@@ -21,6 +21,8 @@ import { AdminExpensesPage } from './pages/admin/AdminExpensesPage';
 import { OperationsPage } from './pages/admin/OperationsPage';
 import { ScopePurchasingPage } from './pages/admin/ScopePurchasingPage';
 import { FleetToolsPage } from './pages/admin/FleetToolsPage';
+import { QuickBooksPage } from './pages/admin/QuickBooksPage';
+import { ProfitabilityPage } from './pages/admin/ProfitabilityPage';
 
 const AppShell: React.FC = () => {
   const { profile, loading } = useAuth();
@@ -63,6 +65,8 @@ const AppShell: React.FC = () => {
     review: t('navTimeReview'),
     team: t('navEmployees'),
     reports: t('navReports'),
+    margin: t('navMargin'),
+    quickbooks: t('navQuickBooks'),
     account: t('navAccount')
   };
 
@@ -96,6 +100,8 @@ const AppShell: React.FC = () => {
               {adminTab === 'review' && isApprover && <TimeReviewPage />}
               {adminTab === 'team' && isApprover && <EmployeesPage />}
               {adminTab === 'reports' && isApprover && <ReportsPage />}
+              {adminTab === 'margin' && isApprover && <ProfitabilityPage />}
+              {adminTab === 'quickbooks' && isApprover && <QuickBooksPage />}
               {adminTab === 'account' && <AccountPage />}
             </div>
           </main>

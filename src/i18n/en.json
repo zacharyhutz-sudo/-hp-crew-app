@@ -173,5 +173,7 @@
   "navGroupFieldProd": "Field & Production",
   "navGroupResources": "Resources",
   "navGroupPayrollAdmin": "Payroll & Admin",
-  "menu": "Menu"
+  "menu": "Menu",
+  "navQuickBooks": "QuickBooks",
+  "navMargin": "30% Margin"
 }
