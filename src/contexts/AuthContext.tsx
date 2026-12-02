@@ -49,15 +49,41 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   useEffect(() => {
-    supabase.auth.getSession().then(async ({ data }) => {
+    let active = true;
+
+    const init = async () => {
+      const params = new URLSearchParams(window.location.search);
+      const tokenHash = params.get('token_hash');
+      const otpType = params.get('type');
+
+      if (tokenHash && otpType === 'magiclink') {
+        window.history.replaceState({}, document.title, window.location.pathname);
+        const { data: otpData, error: otpErr } = await supabase.auth.verifyOtp({
+          token_hash: tokenHash,
+          type: 'magiclink'
+        });
+        if (!active) return;
+        if (!otpErr && otpData.session?.user) {
+          setSession(otpData.session);
+          await loadProfile(otpData.session.user.id);
+          setLoading(false);
+          return;
+        }
+      }
+
+      const { data } = await supabase.auth.getSession();
+      if (!active) return;
       setSession(data.session);
       if (data.session?.user) {
         await loadProfile(data.session.user.id);
       }
       setLoading(false);
-    });
+    };
+
+    init();
 
     const { data: sub } = supabase.auth.onAuthStateChange(async (_event, nextSession) => {
+      if (!active) return;
       setSession(nextSession);
       if (nextSession?.user) {
         await loadProfile(nextSession.user.id);
@@ -67,7 +93,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setLoading(false);
     });
 
-    return () => sub.subscription.unsubscribe();
+    return () => {
+      active = false;
+      sub.subscription.unsubscribe();
+    };
   }, []);
 
   const signInWithPhonePin = async (phone: string, pin: string): Promise<string | null> => {
