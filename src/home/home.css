@@ -1,0 +1,64 @@
+.hp-background {min-height:100dvh;background:#f3f7fa;padding:max(12px,env(safe-area-inset-top)) 0 max(26px,env(safe-area-inset-bottom))}
+.hp-home,.hp-manage {overflow-wrap:anywhere;min-width:0}
+.hp-home {width:min(100%,620px);margin:auto;padding:0 clamp(15px,4vw,24px) 30px;color:#112f48;line-height:1.45}
+.hp-welcome {background:white;margin-top:10vh;width:min(92%,430px);border:1px solid #dce7ef;border-radius:22px;padding:26px}
+.hp-welcome .hp-mark {margin-bottom:36px}
+.hp-home header,.hp-mark,.hp-total {display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hp-home header {margin:3px 0 18px}
+.hp-mark {font-size:15px;font-weight:760;letter-spacing:-.035em;justify-content:start}
+.hp-mark svg {color:#2078a9;flex-shrink:0}
+.hp-text {color:#125f91;background:transparent;border:none;padding:4px 0;min-height:44px;cursor:pointer;font-size:15px;font-weight:630;text-align:left}
+.hp-home header button {flex-shrink:0;font-weight:500;font-size:14px;color:#49637a}
+.hp-home h1 {font-size:clamp(24px,6vw,32px);line-height:1.13;letter-spacing:-.035em;margin:8px 0 22px}
+.hp-home h2 {font-size:19px;margin:26px 0 10px}
+.hp-summary {position:relative;isolation:isolate;overflow:hidden;border-radius:20px;padding:24px;background:linear-gradient(115deg,#103757,#195984);color:white;box-shadow:0 5px 12px #143a5614}
+.hp-summary:before,.hp-summary:after {content:"";position:absolute;z-index:-1;width:165px;height:165px;transform:rotate(45deg);top:36px;right:-77px;border:1px solid #ffffff1f}
+.hp-summary:after {top:55px}
+.hp-caption {font-size:12px;letter-spacing:.055em;font-weight:650;color:#326589;text-transform:uppercase}
+.hp-summary .hp-caption {color:#bce4ff}
+.hp-summary h1 {margin:8px 0 0}
+.hp-summary p {color:#f5fbff;margin:12px 0 0}
+.hp-next {border-top:1px solid #ffffff38;padding-top:15px;margin-top:18px;font-size:15px}
+.hp-next b {display:block;color:#c3e7ff;font-size:13px;margin-bottom:3px}
+.hp-menu,.hp-item,.hp-empty {background:white;border-radius:17px;border:1px solid #dfe8ef;box-shadow:0 3px 9px #143a5606;margin-top:14px}
+.hp-menu {padding:0 18px}
+.hp-menu button,.hp-need {display:flex;align-items:center;gap:13px;min-height:66px;padding:12px 0;border:0;background:transparent;cursor:pointer;color:inherit;font-size:16px;text-align:left;font-weight:630;width:100%}
+.hp-menu button+button {border-top:1px solid #e7edf2}
+.hp-menu svg {color:#2078a9;flex-shrink:0}
+.hp-menu span,.hp-need span:first-child {flex:1;min-width:0}
+.hp-menu b {color:#738da1;font-weight:400;font-size:24px}
+.hp-menu small {color:#48677f;font-weight:500;max-width:36%;text-align:right}
+.hp-menu button:active {background:#f1f7fc}
+.hp-need {border:1px solid #f1d8af;background:#fff8eb;border-radius:16px;padding:14px 17px;margin-top:14px;color:#633e14}
+.hp-need small {display:block;color:#975019;font-weight:550;margin-bottom:3px}
+.hp-need span:last-child {font-size:14px}
+.hp-upload {display:block;margin:16px auto 0}
+.hp-item,.hp-empty {padding:18px}
+.hp-item h3 {margin:4px 0 0;font-size:18px}
+.hp-item p {white-space:pre-line;margin:9px 0}
+.hp-item .btn,.hp-manage form .btn {margin-top:12px}
+.hp-total {margin:6px 0 12px;flex-wrap:wrap}
+.hp-total strong {font-size:19px;font-variant-numeric:tabular-nums}
+.hp-empty,.hp-item small {color:#526f83}
+.hp-home [role=alert],.hp-background>[role=alert] {color:#ad291e;text-align:center}
+.hp-home [role=status]{color:#136143}
+.hp-home label,.hp-manage label {display:block;margin:14px 0 0;font-weight:600;font-size:14px}
+.hp-home :is(input,select,textarea),.hp-manage :is(input,select,textarea){
+  display:block;appearance:auto;max-width:100%;min-width:0;width:100%;font:inherit;font-size:16px;
+  font-weight:400;color:inherit;background:white;border:1px solid #c7d7e2;border-radius:11px;
+  min-height:46px;padding:10px;margin-top:6px
+}
+.hp-home>select,.hp-manage details>select {margin:14px 0}
+.hp-manage fieldset {padding:0;margin:0;min-width:0;border:0}
+.hp-manage .metric-line h3 {margin:6px 0}
+.hp-preview {max-width:520px;margin:auto;border:1px solid #d6e3ed;background:#f3f7fa;border-radius:18px;padding-top:10px}
+.hp-manage .hp-pair {display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:6px}
+.hp-manage .hp-link {border-color:#68a7d3}
+.hp-manage .hp-link input {font-size:14px;background:#f5f9fc}
+@media(max-width:380px){
+ .hp-summary {padding:18px}
+ .hp-menu {padding:0 12px}
+ .hp-menu button {gap:8px;font-size:15px}
+ .hp-mark {font-size:14px}
+}
+@media(display-mode: standalone){.hp-background{padding-top:calc(18px + env(safe-area-inset-top))}}

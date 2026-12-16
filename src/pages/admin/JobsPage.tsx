@@ -5,6 +5,8 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useLang } from '../../i18n/LanguageContext';
 import { Job } from '../../types/database';
 
+const ManageHome=React.lazy(()=>import("../../home/ManageHome"));
+
 interface JobFormState {
   job_number: string;
   title: string;
@@ -72,6 +74,8 @@ export const JobsPage: React.FC = () => {
   const { t } = useLang();
   const isApprover = profile?.role === 'approver';
 
+  const [portal,openPortal]=useState<Job|null>(null);
+  const [created,setCreated]=useState<Job|null>(null);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [search, setSearch] = useFilter('search', '');
   const [statusFilter, setStatusFilter] = useFilter<'active' | 'archived' | 'all'>('statusFilter', 'active');
@@ -121,12 +125,12 @@ export const JobsPage: React.FC = () => {
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true); setMsg(null); setErr(null);
-    const { error } = await supabase.from('jobs').insert(toPayload(createForm));
+    const { data,error } = await supabase.from('jobs').insert(toPayload(createForm)).select('*').single();
     setBusy(false);
     if (error) { setErr(error.message); return; }
     setCreateForm(emptyForm());
     setShowCreate(false);
-    setMsg('Job created.');
+    setMsg('Job created.');setCreated(data);setStatusFilter('active');setSearch('');
     await load();
   };
 
@@ -272,6 +276,9 @@ export const JobsPage: React.FC = () => {
     );
   });
 
+  if(portal&&isApprover)return <React.Suspense fallback={<div className="card">Loading…</div>}>
+    <ManageHome key={portal.id} job={portal} back={()=>{openPortal(null);setCreated(null);setMsg(null);window.scrollTo(0,0)}}/>
+  </React.Suspense>;
   return (
     <div>
       {/* Header Controls: Search + Status Filter + Collapsible + New Job */}
@@ -301,6 +308,7 @@ export const JobsPage: React.FC = () => {
       {msg && <div className="alert alert-ok">{msg}</div>}
       {err && <div className="alert alert-error">{err}</div>}
 
+      {created&&isApprover&&msg==='Job created.'&&<button className="btn btn-primary btn-block batch" onClick={()=>openPortal(created)}>Invite homeowner →</button>}
       {/* Collapsible New Job Card */}
       {showCreate && (
         <div className="card view-animate" style={{ borderColor: '#4B9CD3' }}>
@@ -351,6 +359,7 @@ export const JobsPage: React.FC = () => {
                   {isApprover && j.contract_amount ? ` · $${Number(j.contract_amount).toLocaleString()}` : ''}
                 </div>
 
+                {isApprover&&<button className="btn btn-secondary btn-sm" style={{marginTop:12,color:'var(--primary)'}} onClick={()=>{openPortal(j);window.scrollTo(0,0)}}>Customer portal →</button>}
                 <details className="fold job-details"><summary>Job details &amp; actions</summary>
                 {j.access_code&&<p>{t('doorCode')} · {j.access_code}</p>}
                 <div className="row">

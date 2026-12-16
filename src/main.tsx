@@ -1,10 +1,12 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import App from './App';
 import './styles.css';
+
+const customer=/^\/home\/?$/.test(window.location.pathname);
+const Root=customer?React.lazy(()=>import('./home/Home')):React.lazy(()=>import('./App'));
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <App />
+    <React.Suspense fallback={<div className="container">Loading…</div>}><Root /></React.Suspense>
   </React.StrictMode>
 );
