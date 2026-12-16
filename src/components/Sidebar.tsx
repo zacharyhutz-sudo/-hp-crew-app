@@ -32,7 +32,7 @@ interface SidebarProps {
   forceCrewView?: boolean;
 }
 
-const Icon: React.FC<{ name: string }> = ({ name }) => {
+export const Icon: React.FC<{ name: string }> = ({ name }) => {
   const props = {
     className: 'sidebar-icon',
     viewBox: '0 0 24 24',
@@ -43,7 +43,10 @@ const Icon: React.FC<{ name: string }> = ({ name }) => {
     strokeLinejoin: 'round' as const
   };
   switch (name) {
+    case 'more':
+      return <svg {...props}><path d="M4 12h.1M12 12h.1M20 12h.1" strokeWidth="4"/></svg>;
     case 'today':
+      return <svg {...props}><path d="M3 10l9-8 9 8v11H3zM9 21v-8h6v8"/></svg>;
     case 'review':
     case 'hours':
       return <svg {...props}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>;
@@ -152,6 +155,32 @@ export const Sidebar: React.FC<SidebarProps> = ({ open, onClose, activeTab, onSe
     ? t('roleOffice')
     : t('roleEmployee');
 
+  const drawer = React.useRef<HTMLElement>(null);
+  React.useEffect(() => {
+    if (!open) return;
+    const previous = document.activeElement as HTMLElement;
+    const panel = drawer.current!;
+    const items = [...panel.querySelectorAll('button')];
+    items[0]?.focus();
+    const resize = () => { if (window.innerWidth>=900) onClose(); };
+    const trap = (e: KeyboardEvent) => {
+      if (e.key==='Escape') onClose();
+      if (e.key!=='Tab') return;
+      const first = items[0], last = items[items.length-1];
+      if (document.activeElement===(e.shiftKey?first:last)) {
+        e.preventDefault();
+        (e.shiftKey?last:first).focus();
+      }
+    };
+    window.addEventListener('keydown',trap);
+    window.addEventListener('resize',resize);
+    return () => {
+      window.removeEventListener('keydown',trap);
+      window.removeEventListener('resize',resize);
+      previous?.focus({preventScroll:true});
+    };
+  },[open]);
+
   const pick = (id: AppTab) => {
     onSelect(id);
     onClose();
@@ -160,7 +189,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ open, onClose, activeTab, onSe
   return (
     <>
       <div className={`sidebar-backdrop ${open ? 'open' : ''}`} onClick={onClose} aria-hidden="true" />
-      <aside className={`sidebar ${open ? 'open' : ''}`} aria-label="Navigation">
+      <aside ref={drawer} role={open?'dialog':undefined} aria-modal={open||undefined} className={`sidebar ${open ? 'open' : ''}`} aria-label="Navigation">
         <div className="sidebar-top">
           <div className="sidebar-brand">
             <span className="sidebar-dot" />
@@ -177,7 +206,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ open, onClose, activeTab, onSe
               <div className="nav-group-label">{g.label}</div>
               {g.items.map((item) => (
                 <button
-                  key={item.id}
+                  key={item.id} aria-current={activeTab===item.id?'page':undefined}
                   type="button"
                   className={`sidebar-item ${activeTab === item.id ? 'active' : ''}`}
                   onClick={() => pick(item.id)}

@@ -1,3 +1,4 @@
+import { useFilter } from '../../lib/viewState';
 import React, { useEffect, useState, useCallback } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
@@ -72,8 +73,8 @@ export const JobsPage: React.FC = () => {
   const isApprover = profile?.role === 'approver';
 
   const [jobs, setJobs] = useState<Job[]>([]);
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'active' | 'archived' | 'all'>('active');
+  const [search, setSearch] = useFilter('search', '');
+  const [statusFilter, setStatusFilter] = useFilter<'active' | 'archived' | 'all'>('statusFilter', 'active');
 
   const [showCreate, setShowCreate] = useState(false);
   const [createForm, setCreateForm] = useState<JobFormState>(emptyForm());

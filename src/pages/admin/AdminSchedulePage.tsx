@@ -1,3 +1,4 @@
+import { useFilter } from '../../lib/viewState';
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useLang } from '../../i18n/LanguageContext';
@@ -22,13 +23,13 @@ export const AdminSchedulePage: React.FC = () => {
   const { lang, t } = useLang();
 
   // Independent Schedule Board week state (Sat -> Fri)
-  const [boardAnchor, setBoardAnchor] = useState(todayNY());
+  const [boardAnchor, setBoardAnchor] = useFilter('boardAnchor', todayNY());
   const boardRange = getPayWeekRange(boardAnchor);
   const weekDays = expandDateRange(boardRange.start, boardRange.end);
 
-  const [boardView, setBoardView] = useState<'day' | 'worker'>('day');
-  const [filterJobId, setFilterJobId] = useState('');
-  const [filterWorkerId, setFilterWorkerId] = useState('');
+  const [boardView, setBoardView] = useFilter<'day' | 'worker'>('boardView', 'day');
+  const [filterJobId, setFilterJobId] = useFilter('filterJobId', '');
+  const [filterWorkerId, setFilterWorkerId] = useFilter('filterWorkerId', '');
 
   // Shared data
   const [jobs, setJobs] = useState<Job[]>([]);

@@ -86,8 +86,8 @@ export const TodayPage: React.FC = () => {
       {activeEntry && (
         <div className="card" style={{ borderColor: '#4B9CD3', borderWidth: 2 }}>
           <div className="row between">
-            <span className="badge badge-green">{t('activeShift')}</span>
-            <strong className="mono">{formatElapsed(activeEntry.clock_in_at, activeEntry.time_breaks)}</strong>
+            <span className="badge badge-green">{activeEntry.work_date<todayNY()?t('missingClockOuts'):t('activeShift')}</span>
+            <strong className="mono">{activeEntry.work_date<todayNY()?activeEntry.work_date:formatElapsed(activeEntry.clock_in_at, activeEntry.time_breaks)}</strong>
           </div>
           <h3 style={{ marginTop: 10 }}>
             {activeEntry.jobs

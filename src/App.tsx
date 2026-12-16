@@ -1,6 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { LanguageProvider, useLang } from './i18n/LanguageContext';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { MobileNav } from './components/MobileNav';
+import { ViewState } from './lib/viewState';
+import { supabase } from './lib/supabase';
+import { todayNY } from './lib/dates';
 import { Header } from './components/Header';
 import { Sidebar, AppTab } from './components/Sidebar';
 import { LoginPage } from './pages/LoginPage';
@@ -38,8 +42,33 @@ const AppShell: React.FC = () => {
   useEffect(() => {
     if (!profile) return;
     setPreviewCrew(false);
+    setShortcut(false);
+    setDrawerOpen(false);
     setActiveTab(profile.role === 'employee' ? 'today' : 'overview');
   }, [profile?.id, profile?.role]);
+
+  const [shortcut,setShortcut] = useState(false);
+  const [count,setCount] = useState(0);
+  const [revision,refresh] = React.useReducer((n:number)=>n+1,0);
+  const navigate = (tab:AppTab,issues=false) => {
+    setShortcut(issues);
+    setActiveTab(tab);
+    setDrawerOpen(false);
+    window.scrollTo(0,0);
+  };
+  React.useLayoutEffect(()=>{ window.scrollTo(0,0); },[activeTab,previewCrew]);
+  useEffect(()=>{
+    if (!isApprover) return;
+    let alive=true;
+    const update = async () => {
+      const {count,error} = await supabase.from('time_entries').select('id',{head:true,count:'exact'})
+        .or('status.in.(pending,returned),and(status.eq.open,work_date.lt.'+todayNY()+')');
+      if (alive && !error) setCount(count||0);
+    };
+    update();
+    window.addEventListener('focus',update);
+    return ()=>{alive=false;window.removeEventListener('focus',update);};
+  },[isApprover,profile?.id,activeTab,revision]);
 
   if (loading) {
     return (
@@ -82,7 +111,7 @@ const AppShell: React.FC = () => {
   };
 
   return (
-    <>
+    <ViewState key={profile.id}>
       <Header
         showMenuButton
         onMenuClick={() => setDrawerOpen((v) => !v)}
@@ -100,7 +129,7 @@ const AppShell: React.FC = () => {
           open={drawerOpen}
           onClose={() => setDrawerOpen(false)}
           activeTab={activeTab}
-          onSelect={setActiveTab}
+          onSelect={navigate}
           profile={profile}
           forceCrewView={previewCrew}
         />
@@ -126,7 +155,7 @@ const AppShell: React.FC = () => {
             {!isAdmin && activeTab === 'hours' && <MyHoursPage />}
             {!isAdmin && activeTab === 'field' && <FieldHubPage />}
 
-            {isAdmin && activeTab === 'overview' && <OverviewPage onNavigate={setActiveTab} />}
+            {isAdmin && activeTab === 'overview' && <OverviewPage onNavigate={navigate} />}
             {isAdmin && activeTab === 'schedule' && <AdminSchedulePage />}
             {isAdmin && activeTab === 'jobs' && <JobsPage />}
             {isAdmin && activeTab === 'progress' && <JobProgressPage />}
@@ -135,7 +164,7 @@ const AppShell: React.FC = () => {
             {isAdmin && activeTab === 'subs' && <SubcontractorsPage />}
             {isAdmin && activeTab === 'fleet' && <FleetToolsPage />}
             {isApprover && activeTab === 'expenses' && <AdminExpensesPage />}
-            {isApprover && activeTab === 'review' && <TimeReviewPage />}
+            {isApprover && activeTab === 'review' && <TimeReviewPage shortcut={shortcut} onChange={refresh} />}
             {isApprover && activeTab === 'team' && <EmployeesPage />}
             {isApprover && activeTab === 'reports' && <ReportsPage />}
             {isApprover && activeTab === 'margin' && <ProfitabilityPage />}
@@ -145,7 +174,9 @@ const AppShell: React.FC = () => {
           </div>
         </main>
       </div>
-    </>
+      <MobileNav admin={isAdmin} approver={isApprover} active={activeTab} count={count}
+        navigate={navigate} menu={()=>setDrawerOpen(true)} />
+    </ViewState>
   );
 };
 

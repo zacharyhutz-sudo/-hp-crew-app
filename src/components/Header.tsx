@@ -28,7 +28,7 @@ export const Header: React.FC<HeaderProps> = ({
         {showMenuButton && (
           <button
             type="button"
-            className="menu-btn"
+            className="menu-btn" aria-haspopup="dialog"
             aria-label={t('menu')}
             onClick={onMenuClick}
           >
@@ -40,7 +40,7 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
         )}
         <div className="brand-wrap">
-          <div className="brand">{t('appName')}</div>
+          <div className="brand"><span>{t('appName')}</span><b>HP Crew</b></div>
           {sectionTitle && <div className="brand-sub">{sectionTitle}</div>}
         </div>
       </div>
@@ -51,14 +51,14 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               className={`lang-btn ${!previewCrew ? 'active' : ''}`}
-              onClick={() => onTogglePreviewCrew(false)}
+              aria-pressed={!previewCrew} onClick={() => onTogglePreviewCrew(false)}
             >
               {t('viewAdmin')}
             </button>
             <button
               type="button"
               className={`lang-btn ${previewCrew ? 'active' : ''}`}
-              onClick={() => onTogglePreviewCrew(true)}
+              aria-pressed={!!previewCrew} onClick={() => onTogglePreviewCrew(true)}
             >
               {t('viewCrew')}
             </button>
@@ -68,14 +68,14 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             className={`lang-btn ${lang === 'en' ? 'active' : ''}`}
-            onClick={() => setLang('en', profile?.id)}
+            aria-pressed={lang==='en'} onClick={() => setLang('en', profile?.id)}
           >
             EN
           </button>
           <button
             type="button"
             className={`lang-btn ${lang === 'es' ? 'active' : ''}`}
-            onClick={() => setLang('es', profile?.id)}
+            aria-pressed={lang==='es'} onClick={() => setLang('es', profile?.id)}
           >
             ES
           </button>

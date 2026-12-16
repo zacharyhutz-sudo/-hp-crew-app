@@ -70,6 +70,8 @@ export function computeBreakMinutes(breaks: TimeBreak[] = [], nowMs = Date.now()
 }
 
 export function computeNetHours(entry: TimeEntry, nowMs = Date.now()): number {
+  // Live timers use formatElapsed. Totals only include finished shifts.
+  if (!entry.clock_out_at || entry.time_breaks?.some(b => !b.break_end_at)) return 0;
   const start = new Date(entry.clock_in_at).getTime();
   const end = entry.clock_out_at ? new Date(entry.clock_out_at).getTime() : nowMs;
   const breakMins = computeBreakMinutes(entry.time_breaks || [], nowMs);

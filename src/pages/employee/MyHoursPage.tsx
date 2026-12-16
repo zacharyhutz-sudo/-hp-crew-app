@@ -158,7 +158,7 @@ export const MyHoursPage: React.FC = () => {
               </p>
               <p className="muted">
                 {formatTimeNY(entry.clock_in_at, lang)} – {formatTimeNY(entry.clock_out_at, lang)}
-                {breakMins > 0 ? ` · ${breakMins}m ${t('breakShort')}` : ''} · <strong>{hrs.toFixed(2)} {t('hoursShort')}</strong>
+                {breakMins > 0 ? ` · ${breakMins}m ${t('breakShort')}` : ''} · <strong>{entry.clock_out_at ? hrs.toFixed(2)+' '+t('hoursShort') : '—'}</strong>
               </p>
 
               {entry.status !== 'approved' && (

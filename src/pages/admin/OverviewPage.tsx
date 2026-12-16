@@ -7,7 +7,7 @@ import { todayNY, shiftDate, getPayWeekRange, formatTimeNY, formatElapsed, compu
 import { Assignment, TimeEntry, CorrectionRequest, Job, WorkOrder, Expense, LaborRate } from '../../types/database';
 
 interface OverviewPageProps {
-  onNavigate?: (tab: AppTab) => void;
+  onNavigate?: (tab: AppTab, issues?: boolean) => void;
 }
 
 type KpiPanel = 'jobs' | 'clocked' | 'missing' | 'corrections' | null;
@@ -110,11 +110,6 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
     setSelectedKpi((prev) => (prev === panel ? null : panel));
   };
 
-  const resolveCorrection = async (id: string) => {
-    await supabase.from('correction_requests').update({ status: 'resolved', resolved_at: new Date().toISOString() }).eq('id', id);
-    await load();
-  };
-
   // --- Chart 1: Current Pay Week Hours by Day (Sat -> Fri) ---
   const dayLabels = ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
   const dayIdxMap: Record<number, number> = { 6: 0, 0: 1, 1: 2, 2: 3, 3: 4, 4: 5, 5: 6 };
@@ -176,25 +171,25 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
         <button type="button" className={`kpi-card ${selectedKpi === 'jobs' ? 'active' : ''}`} onClick={() => toggleKpi('jobs')}>
           <div className="muted">{t('todaysJobs')}</div>
           <div className="kpi-num">{todaysAssignments.length}</div>
-          <div className="kpi-hint">{selectedKpi === 'jobs' ? 'Hide details ▲' : 'Tap for details ▼'}</div>
+          <div className="kpi-hint">{selectedKpi === 'jobs' ? (lang==='es'?'Ocultar ▲':'Hide details ▲') : (lang==='es'?'Ver detalles ▼':'Tap for details ▼')}</div>
         </button>
 
         <button type="button" className={`kpi-card ${selectedKpi === 'clocked' ? 'active' : ''}`} onClick={() => toggleKpi('clocked')}>
           <div className="muted">{t('clockedInNow')}</div>
           <div className="kpi-num" style={{ color: '#1D6FA5' }}>{clockedInToday.length}</div>
-          <div className="kpi-hint">{selectedKpi === 'clocked' ? 'Hide details ▲' : 'Tap for details ▼'}</div>
+          <div className="kpi-hint">{selectedKpi === 'clocked' ? (lang==='es'?'Ocultar ▲':'Hide details ▲') : (lang==='es'?'Ver detalles ▼':'Tap for details ▼')}</div>
         </button>
 
         <button type="button" className={`kpi-card ${selectedKpi === 'missing' ? 'active' : ''}`} onClick={() => toggleKpi('missing')}>
           <div className="muted">{t('missingClockOuts')}</div>
           <div className="kpi-num" style={{ color: missingClockOuts.length ? '#B91C1C' : '#0F172A' }}>{missingClockOuts.length}</div>
-          <div className="kpi-hint">{selectedKpi === 'missing' ? 'Hide details ▲' : 'Tap for details ▼'}</div>
+          <div className="kpi-hint">{selectedKpi === 'missing' ? (lang==='es'?'Ocultar ▲':'Hide details ▲') : (lang==='es'?'Ver detalles ▼':'Tap for details ▼')}</div>
         </button>
 
         <button type="button" className={`kpi-card ${selectedKpi === 'corrections' ? 'active' : ''}`} onClick={() => toggleKpi('corrections')}>
           <div className="muted">{t('openCorrections')}</div>
           <div className="kpi-num" style={{ color: corrections.length ? '#B45309' : '#0F172A' }}>{corrections.length}</div>
-          <div className="kpi-hint">{selectedKpi === 'corrections' ? 'Hide details ▲' : 'Tap for details ▼'}</div>
+          <div className="kpi-hint">{selectedKpi === 'corrections' ? (lang==='es'?'Ocultar ▲':'Hide details ▲') : (lang==='es'?'Ver detalles ▼':'Tap for details ▼')}</div>
         </button>
       </div>
 
@@ -252,7 +247,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
           <div className="row between" style={{ marginBottom: 10 }}>
             <h3 style={{ margin: 0 }}>{t('missingClockOuts')}</h3>
             {isApprover && onNavigate && (
-              <button type="button" className="btn btn-secondary btn-sm" onClick={() => onNavigate('review')}>Open Time Review →</button>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => onNavigate('review',true)}>{lang==='es'?'Revisar incidencias':'Review issues'} →</button>
             )}
           </div>
           {missingClockOuts.length === 0 ? (
@@ -272,7 +267,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
           <div className="row between" style={{ marginBottom: 10 }}>
             <h3 style={{ margin: 0 }}>{t('openCorrections')}</h3>
             {isApprover && onNavigate && (
-              <button type="button" className="btn btn-secondary btn-sm" onClick={() => onNavigate('review')}>Open Time Review →</button>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => onNavigate('review',true)}>{lang==='es'?'Revisar incidencias':'Review issues'} →</button>
             )}
           </div>
           {corrections.length === 0 ? (
@@ -282,7 +277,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
               <div key={c.id} className="row between" style={{ padding: '8px 0', borderTop: '1px solid #E2E8F0' }}>
                 <div><strong>{c.profiles?.full_name}</strong>: {c.reason}</div>
                 {isApprover && (
-                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => resolveCorrection(c.id)}>Mark Resolved</button>
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => onNavigate?.('review',true)}>{lang==='es'?'Revisar':'Review'}</button>
                 )}
               </div>
             ))
