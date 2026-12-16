@@ -6,6 +6,8 @@ import { AppTab } from '../../components/Sidebar';
 import { todayNY, shiftDate, formatShortDate, getPayWeekRange, formatTimeNY, formatElapsed, computeNetHours } from '../../lib/dates';
 import { Assignment, TimeEntry, CorrectionRequest, Job, WorkOrder, Expense, LaborRate } from '../../types/database';
 
+const Inbox=React.lazy(()=>import('../../home/Inbox'));
+
 interface OverviewPageProps {
   onNavigate?: (tab: AppTab, issues?: boolean) => void;
 }
@@ -13,7 +15,7 @@ interface OverviewPageProps {
 type KpiPanel = 'jobs' | 'clocked' | 'missing' | 'corrections' | null;
 
 export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
-  const { profile } = useAuth();
+  const { profile, session } = useAuth();
   const { lang, t } = useLang();
   const isApprover = profile?.role === 'approver';
 
@@ -186,6 +188,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
       <h2>{new Intl.DateTimeFormat(lang==='es'?'es-US':'en-US',{weekday:'long',month:'long',day:'numeric',timeZone:'UTC'}).format(new Date(today+'T12:00Z'))}</h2></div>
       <button className="btn btn-secondary" onClick={load}>{L('Refresh','Actualizar')}</button>
     </div>
+    {isApprover&&session?.access_token&&<React.Suspense fallback={null}><Inbox token={session.access_token} es={lang==='es'}/></React.Suspense>}
     {alerts.some(([n])=>n>0)&&<section className="attention card">
       <h3>{L('Needs attention','Requiere atención')}</h3>
       {alerts.filter(([n])=>n>0).map(([n,label,tab,issues])=>

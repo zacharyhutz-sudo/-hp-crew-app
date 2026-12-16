@@ -33,3 +33,6 @@
     Cache-Control = "private, no-store"
     X-Frame-Options = "DENY"
     X-Content-Type-Options = "nosniff"
+
+[functions."home-refresh"]
+  schedule = "*/5 * * * *"

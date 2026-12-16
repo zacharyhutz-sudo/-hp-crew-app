@@ -62,3 +62,15 @@
  .hp-mark {font-size:14px}
 }
 @media(display-mode: standalone){.hp-background{padding-top:calc(18px + env(safe-area-inset-top))}}
+.hp-inbox {overflow-wrap:anywhere;padding:10px 16px 13px}
+.hp-inbox.has-new {border-color:#8dbcd9;border-left:4px solid #1873a9}
+.hp-inbox strong {background:#e4f0f8;color:#104365;border-radius:20px;padding:3px 9px;margin:0 4px}
+.hp-inbox.has-new strong {background:#126192;color:white}
+.hp-inbox article {border-top:1px solid #dae5ed;padding:12px 0 4px;margin-top:6px}
+.hp-inbox article h3,.hp-inbox article p {margin:5px 0}
+.hp-inbox article .row {margin-top:10px;flex-wrap:wrap}
+.hp-inbox small {color:#485f71}
+.hp-manage .hp-check {display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #dee6ed;cursor:pointer}
+.hp-manage .hp-check input {width:22px;height:22px;min-height:0;margin:0;flex:none}
+.hp-inbox .hp-text {font-size:14px}
+.hp-menu em {font-style:normal;color:#126192;background:#e7f4ff;font-size:11px;padding:3px 6px;border-radius:8px;white-space:nowrap}

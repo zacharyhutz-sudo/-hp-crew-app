@@ -11,6 +11,9 @@ export type Entry={
 export type Project={id:string;title:string};
 export type Person={id:string;name:string;email:string|null;phone:string|null;expires:string|null;last_seen:string|null;jobs:Project[]};
 export type View={
+ stale?:boolean;visits?:string[];schedule?:boolean;failed?:boolean;automatic?:boolean;
+ billing?:{due:number;remaining:number|null;modified:string;applied:number;
+   rows:{number:string;day:string;dueDate?:string;total:number;due:number;history:{day:string;amount:number}[]}[]};
  job:string;title:string;entries:Entry[];jobs?:Project[];people?:Person[];
  summary:null|{headline:string;upcoming:string;remaining:number|null;due:number|null;modified:string};
 };

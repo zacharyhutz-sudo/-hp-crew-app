@@ -2,6 +2,8 @@ import type { Handler } from '@netlify/functions';
 import { createHash, randomBytes } from 'node:crypto';
 import { getAdminClient, requireApprover } from './_auth';
 
+import { billing } from './_homeBilling';
+
 const bucket='hp-home-private';
 const types:Record<string,string>={
   'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/heic':'heic',
@@ -36,6 +38,20 @@ export const handler:Handler=async event=>{
     if(headers.authorization){
       try{staff=(await requireApprover(headers.authorization)).actorId;}
       catch{return reject(403,'Sign in as an approver to manage this portal.');}
+      if(['billingList','billingSave','billingRefresh','billingStop'].includes(op)){
+        if(!body.job)return reject(400,'Choose a project.');
+        try{return respond(200,await billing(admin,op,body));}
+        catch(e){
+          const messages:Record<string,string>={
+            manual:'Unshare manually posted invoices before turning on QuickBooks.',
+            duplicate:'An invoice is already shared on another project.',
+            missing:'Select available invoices. Check for deleted or reassigned invoices.',
+            mapping:'Check the QuickBooks customer and company. Stop sharing before changing accounts.',
+            amount:'Check invoice amounts and USD currency before sharing.'
+          };
+          return reject(409,messages[e instanceof Error?e.message:'']||'QuickBooks unavailable. Check the connection and retry.');
+        }
+      }
       if(op==='invite'){
         invite=secret();
         body.invite=hash(invite);

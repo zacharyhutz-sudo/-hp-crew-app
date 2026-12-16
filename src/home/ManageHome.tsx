@@ -1,3 +1,4 @@
+import Sharing from './Sharing';
 import React,{useCallback,useEffect,useState} from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { Job } from '../types/database';
@@ -141,18 +142,19 @@ export default function ManageHome({job,back}:{job:Job;back:()=>void}){
           }}>
             <label>Latest update<textarea name="headline" maxLength={320} defaultValue={s?.headline||''}/></label>
             <label>Up next<input name="upcoming" maxLength={160} defaultValue={s?.upcoming||''}/></label>
-            <p className="muted">Manual balances in USD. Leave blank to hide. Check against QuickBooks before publishing.</p>
-            <div className="hp-pair">{(['remaining','due'] as const).map(k=><label key={k}>{k==='due'?'Currently due':'Remaining balance'}<input name={k} type="number" inputMode="decimal" min="0" step="0.01" defaultValue={s?.[k]??''}/></label>)}</div>
+            {data.automatic?<p>Balances managed by QuickBooks.</p>:<><p className="muted">Manual balances in USD. Leave blank to hide. Check against QuickBooks before publishing.</p>
+            <div className="hp-pair">{(['remaining','due'] as const).map(k=><label key={k}>{k==='due'?'Currently due':'Remaining balance'}<input name={k} type="number" inputMode="decimal" min="0" step="0.01" defaultValue={s?.[k]??''}/></label>)}</div></>}
             <button className="btn btn-primary">Publish overview</button>
           </form>
         </details>
+        <Sharing data={data} linked={!!job.qbo_customer_id} call={call} run={run}/>
         <div className="card">
           <h3>Share with homeowners</h3>
           <form onSubmit={e=>{
             e.preventDefault();const form=e.currentTarget;
             run(async()=>{await share(call,job.id,form);form.reset();choose('visit')},'Shared with this project.');
           }}>
-            <label>Type<select name="kind" value={kind} onChange={e=>choose(e.target.value as Kind)}>{(Object.keys(labels) as Kind[]).map(k=><option key={k} value={k}>{labels[k]}</option>)}</select></label>
+            <label>Type<select name="kind" value={kind} onChange={e=>choose(e.target.value as Kind)}>{(Object.keys(labels) as Kind[]).filter(k=>!data.automatic||k!=='invoice').map(k=><option key={k} value={k}>{labels[k]}</option>)}</select></label>
             <div key={kind}>
               <label>{kind==='trade'?'Company name only':'Title'}<input name="title" maxLength={160} required/></label>
               <label>{kind==='trade'?'Trade only · no phone or contact details':'Details (optional)'}<textarea name="note" maxLength={2000}/></label>

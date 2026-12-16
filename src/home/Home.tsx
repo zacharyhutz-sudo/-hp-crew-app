@@ -45,12 +45,33 @@ export function ProjectHome({data,call,refresh,switchJob,logout}:Props){
   const {entries,summary:s,job}=data;
   const tasks=entries.filter(e=>e.kind==='task');
   const needed=tasks.filter(e=>!e.homeowner&&e.state==='open').sort((a,b)=>(a.day||'9999').localeCompare(b.day||'9999'));
-  const dates=entries.filter(e=>['visit','timeline'].includes(e.kind)).sort((a,b)=>(a.day||'9999').localeCompare(b.day||'9999'));
+  const autoDates:Entry[]=(data.visits||[]).filter(day=>!entries.some(e=>e.kind==='visit'&&e.day===day)).map(day=>({
+    id:'visit-'+day,kind:'visit',title:'Crew on site',day,note:null,file:false,homeowner:false,state:'open',reply:null,created:day
+  }));
+  const dates=[...autoDates,...entries].filter(e=>['visit','timeline'].includes(e.kind)).sort((a,b)=>(a.day||'9999').localeCompare(b.day||'9999'));
   const next=dates.find(e=>e.day&&e.day>=todayNY()&&e.state!=='done');
   const team=entries.filter(e=>e.kind==='trade');
+  const balance=data.automatic?data.billing:s;
   const money=entries.filter(e=>['invoice','estimate'].includes(e.kind));
   const docs=entries.filter(e=>['permit','plan','document','photo','spec'].includes(e.kind));
   const categories=Array.from(new Set(docs.map(e=>e.kind)));
+  // Store only change fingerprints on this device, never the content.
+  const [updates,mark]=useState<string[]>([]);
+  useEffect(()=>{
+    if(!logout)return;
+    const changed:string[]=[];
+    const versions={Schedule:[dates,team],Money:[money,balance?.due,balance?.remaining,data.billing?.rows],Files:docs,Tasks:tasks};
+    try{
+      for(const [section,value] of Object.entries(versions)){
+        const key='hp-updates-'+job+'-'+section;
+        const fingerprint=String(Array.from(JSON.stringify(value)).reduce((n,c)=>Math.imul(n^c.charCodeAt(0),16777619),2166136261));
+        const before=localStorage.getItem(key);
+        if(before===null||page===section)localStorage.setItem(key,fingerprint);
+        else if(before!==fingerprint)changed.push(section);
+      }
+    }catch{/* Storage may be disabled. */}
+    mark(changed);
+  },[data,page]);
   const go=(key:Page)=>{
     select(key);compose(false);fail('');say('');setTab('All');top.current?.scrollIntoView({block:'start'});
   };
@@ -81,7 +102,7 @@ export function ProjectHome({data,call,refresh,switchJob,logout}:Props){
   }
   const rows:[Page,string][]=[
     ['Schedule',next?.day?dateLabel(next.day):''],
-    ['Money',s?.due!=null&&s.due>0?dollars(s.due)+' due':''],
+    ['Money',data.stale?'Check status':balance?.due!=null&&balance.due>0?dollars(balance.due)+(data.automatic?' open':' due'):''],
     ['Files',docs.length?String(docs.length):''],
     ['Tasks',needed.length?needed.length+' open':'']
   ];
@@ -102,7 +123,7 @@ export function ProjectHome({data,call,refresh,switchJob,logout}:Props){
       <div className="hp-menu">{rows.map(([k,hint])=>
         <button type="button" key={k} onClick={()=>go(k)}>
           <svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={pages[k].icon}/></svg>
-          <span>{pages[k].title}</span><small>{hint}</small><b>›</b>
+          <span>{pages[k].title} {updates.includes(k)&&<em>New</em>}</span><small>{hint}</small><b>›</b>
         </button>)}</div>
       <button className="hp-text hp-upload" onClick={()=>{go('Files');compose(true)}}>＋ Add a photo or document</button>
     </>:<>
@@ -114,12 +135,21 @@ export function ProjectHome({data,call,refresh,switchJob,logout}:Props){
         {!!team.length&&<><h2>On your project</h2>{list(team,'')}</>}
       </>}
       {page==='Money'&&<>
-        {s&&(s.due!=null||s.remaining!=null)&&<section className="hp-item">
-          {s.due!=null&&<div className="hp-total">Currently due <strong>{dollars(s.due)}</strong></div>}
-          {s.remaining!=null&&<div className="hp-total">Remaining balance <strong>{dollars(s.remaining)}</strong></div>}
-          <small>Updated {dateLabel(s.modified)}</small>
+        {data.stale&&<p role="status">Showing the last available amounts. Confirm with HP before paying.</p>}
+        {balance&&(balance.due!=null||balance.remaining!=null)&&<section className="hp-item">
+          {balance.due!=null&&<div className="hp-total">{data.automatic?'Open invoices':'Currently due'} <strong>{dollars(balance.due)}</strong></div>}
+          {balance.remaining!=null&&<div className="hp-total">Remaining balance <strong>{dollars(balance.remaining)}</strong></div>}
+          <small>Updated {new Date(balance.modified).toLocaleDateString()}</small>
         </section>}
-        {list(money,'No invoices or estimates shared yet.')}
+        {data.automatic&&!data.billing&&<p>Balances are temporarily unavailable.</p>}
+        {data.billing?.rows.map((i,index)=><details key={index} className="hp-item">
+          <summary>Invoice #{i.number} · {i.due?dollars(i.due)+' open':'No balance'}</summary>
+          <p>{dateLabel(i.day)} · {dollars(i.total)}</p>
+          {i.due>0&&i.dueDate&&<p>Due {dateLabel(i.dueDate)}</p>}
+          {i.total>i.due&&<p>Payments &amp; credits · {dollars(i.total-i.due)}</p>}
+          {i.history.map((h,n)=><div key={n} className="hp-total"><small>{dateLabel(h.day)}</small>{dollars(h.amount)}</div>)}
+        </details>)}
+        {list(money,data.automatic?'':'No invoices or estimates shared yet.')}
       </>}
       {(page==='Files'||page==='Tasks')&&<>
         <button className="btn btn-primary" disabled={busy} onClick={()=>compose(!add)}>
