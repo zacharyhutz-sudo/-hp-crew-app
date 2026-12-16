@@ -4,6 +4,8 @@ import { Job } from '../../types/database';
 import { uploadOpsFile, getSignedOpsUrl } from '../../lib/storage';
 
 export const OperationsPage: React.FC = () => {
+  const [phaseFilter,filter]=useState('');
+  const [phaseStatus,show]=useState('');
   const [tab, setTab] = useState<'decisions' | 'phases' | 'permits' | 'punch'>('decisions');
   const [jobs, setJobs] = useState<Job[]>([]);
   const [decisions, setDecisions] = useState<any[]>([]);
@@ -40,7 +42,7 @@ export const OperationsPage: React.FC = () => {
     const [jRes, dRes, pRes, permRes, puRes] = await Promise.all([
       supabase.from('jobs').select('*').eq('status', 'active').order('job_number'),
       supabase.from('open_decisions').select('*, jobs(job_number, title)').order('blocks_tomorrow', { ascending: false }).order('due_date', { ascending: true }),
-      supabase.from('job_phases').select('*, jobs(job_number, title)').order('start_date', { ascending: true }),
+      supabase.from('job_phases').select('*, jobs(job_number, title, status)').order('start_date', { ascending: true }).order('created_at'),
       supabase.from('permits').select('*, jobs(job_number, title)').order('created_at', { ascending: false }),
       supabase.from('punch_items').select('*, jobs(job_number, title)').order('created_at', { ascending: false })
     ]);
@@ -118,8 +120,7 @@ export const OperationsPage: React.FC = () => {
 
       {tab === 'decisions' && (
         <>
-          <div className="card">
-            <h3>Log Open Decision / Follow-up</h3>
+          <details className="card fold"><summary>Log Open Decision / Follow-up</summary>
             <form onSubmit={addDecision}>
               <div className="row">
                 <div className="field" style={{ flex: 1 }}>
@@ -149,8 +150,7 @@ export const OperationsPage: React.FC = () => {
                 </label>
                 <button type="submit" className="btn btn-primary">Add Decision</button>
               </div>
-            </form>
-          </div>
+            </form></details>
 
           {decisions.map((d) => (
             <div className="card" key={d.id} style={d.blocks_tomorrow && d.status === 'open' ? { borderColor: '#B91C1C', borderWidth: 2 } : undefined}>
@@ -175,8 +175,7 @@ export const OperationsPage: React.FC = () => {
 
       {tab === 'phases' && (
         <>
-          <div className="card">
-            <h3>Chronological Job Phase</h3>
+          <details className="card fold"><summary>Chronological Job Phase</summary>
             <form onSubmit={addPhase}>
               <div className="row">
                 <div className="field" style={{ flex: 1 }}>
@@ -204,10 +203,18 @@ export const OperationsPage: React.FC = () => {
                 <div className="field" style={{ flex: 1 }}><label>End</label><input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} /></div>
               </div>
               <button type="submit" className="btn btn-primary">Add Phase</button>
-            </form>
-          </div>
+            </form></details>
 
-          {phases.map((p) => {
+          <div className="finder">
+            <select aria-label="Filter phases by job" value={phaseFilter} onChange={e=>filter(e.target.value)}>
+              <option value="">Active jobs</option><option value="all">Including archived</option>
+              {Array.from(new Map<string,string>(phases.map(p=>[p.job_id,'#'+p.jobs?.job_number+' '+p.jobs?.title]))).map(([id,label])=><option value={id} key={id}>{label}</option>)}
+            </select>
+            <select aria-label="Phase status" value={phaseStatus} onChange={e=>show(e.target.value)}>
+              <option value="">All stages</option><option value="scheduled">Scheduled</option><option value="in_progress">In progress</option><option value="delayed">Delayed</option><option value="done">Done</option>
+            </select>
+          </div>
+          {phases.filter(p=>(phaseFilter==='all'||(phaseFilter?p.job_id===phaseFilter:p.jobs?.status==='active'))&&(!phaseStatus||p.status===phaseStatus)).map((p) => {
             const pred = p.predecessor_id ? phaseMap.get(p.predecessor_id) : null;
             const predSlipped = pred && (pred.status === 'delayed' || (pred.end_date && p.start_date && pred.end_date > p.start_date));
             return (
@@ -215,7 +222,8 @@ export const OperationsPage: React.FC = () => {
                 <div className="row between">
                   <div>
                     <strong>#{p.jobs?.job_number}</strong> — <strong>{p.phase_name}</strong> {p.trade ? `(${p.trade})` : ''}
-                    <div className="muted">{p.start_date || '?'} → {p.end_date || '?'} {pred ? `· After: ${pred.phase_name}` : ''}</div>
+                    <div className="muted">{p.start_date||p.end_date?[p.start_date,p.end_date].filter(Boolean).join(' – '):'Dates not set'} {pred ? `· After: ${pred.phase_name}` : ''}</div>
+                    {p.notes&&<p className="muted">{p.notes}</p>}
                     {predSlipped && <div className="alert alert-warn" style={{ marginTop: 8, marginBottom: 0 }}>Dependency slip: "{pred.phase_name}" is delayed or overlaps this start date.</div>}
                   </div>
                   <select value={p.status} onChange={async (e) => {
@@ -236,8 +244,7 @@ export const OperationsPage: React.FC = () => {
 
       {tab === 'permits' && (
         <>
-          <div className="card">
-            <h3>Track Permit / Inspection</h3>
+          <details className="card fold"><summary>Track Permit / Inspection</summary>
             <form onSubmit={addPermit}>
               <div className="row">
                 <div className="field" style={{ flex: 1 }}>
@@ -261,8 +268,7 @@ export const OperationsPage: React.FC = () => {
                 </label>
                 <button type="submit" className="btn btn-primary">Save Permit</button>
               </div>
-            </form>
-          </div>
+            </form></details>
 
           {permits.map((pm) => (
             <div className="card" key={pm.id}>
@@ -290,8 +296,7 @@ export const OperationsPage: React.FC = () => {
 
       {tab === 'punch' && (
         <>
-          <div className="card">
-            <h3>Punch Item / Warranty Callback</h3>
+          <details className="card fold"><summary>Punch Item / Warranty Callback</summary>
             <form onSubmit={addPunch}>
               <div className="row">
                 <div className="field" style={{ flex: 1 }}>
@@ -313,8 +318,7 @@ export const OperationsPage: React.FC = () => {
                 </label>
                 <button type="submit" className="btn btn-primary">Add Punch Item</button>
               </div>
-            </form>
-          </div>
+            </form></details>
 
           {punch.map((pi) => (
             <div className="card" key={pi.id}>

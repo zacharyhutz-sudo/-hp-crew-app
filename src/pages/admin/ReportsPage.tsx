@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLang } from '../../i18n/LanguageContext';
-import { todayNY, getPayWeekRange } from '../../lib/dates';
+import { todayNY, shiftDate, getPayWeekRange } from '../../lib/dates';
 
 export const ReportsPage: React.FC = () => {
   const { session } = useAuth();
@@ -49,6 +49,11 @@ export const ReportsPage: React.FC = () => {
   return (
     <div className="card">
       <h2>{t('reportsTitle')}</h2>
+      <div className="row" style={{marginBottom:14}}>
+        {[0,-7].map(offset=><button key={offset} className="btn btn-secondary" onClick={()=>{
+          setStartDate(shiftDate(defaultRange.start,offset));setEndDate(shiftDate(defaultRange.end,offset));
+        }}>{offset?t('prevWeek'):lang==='es'?'Esta semana':'This week'}</button>)}
+      </div>
       {err && <div className="alert alert-error">{err}</div>}
       <div className="row">
         <div className="field" style={{ flex: 1 }}>
@@ -72,10 +77,10 @@ export const ReportsPage: React.FC = () => {
         {t('includePending')}
       </label>
       <div className="action-row">
-        <button type="button" className="btn btn-primary" disabled={busy} onClick={() => download('xlsx')}>
+        <button type="button" className="btn btn-primary" disabled={busy||!startDate||!endDate||startDate>endDate} onClick={() => download('xlsx')}>
           {t('exportExcel')}
         </button>
-        <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => download('csv')}>
+        <button type="button" className="btn btn-secondary" disabled={busy||!startDate||!endDate||startDate>endDate} onClick={() => download('csv')}>
           {t('exportCsv')}
         </button>
       </div>

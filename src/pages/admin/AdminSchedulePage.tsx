@@ -19,10 +19,15 @@ function expandDateRange(start: string, end: string): string[] {
   return dates;
 }
 
-export const AdminSchedulePage: React.FC = () => {
+export const AdminSchedulePage = ({todayOnly=false}:{todayOnly?:boolean}) => {
   const { lang, t } = useLang();
 
   // Independent Schedule Board week state (Sat -> Fri)
+  const [single,setSingle]=useFilter('singleDay',false);
+  const [editing,setEditing]=useState<Assignment|null>(null);
+  const [editError,showError]=useState('');
+  const modal=useRef<HTMLDialogElement>(null);
+  useEffect(()=>{if(editing) modal.current?.showModal();else modal.current?.close()},[editing]);
   const [boardAnchor, setBoardAnchor] = useFilter('boardAnchor', todayNY());
   const boardRange = getPayWeekRange(boardAnchor);
   const weekDays = expandDateRange(boardRange.start, boardRange.end);
@@ -72,6 +77,7 @@ export const AdminSchedulePage: React.FC = () => {
         .order('work_date', { ascending: true })
         .order('start_time', { ascending: true })
     ]);
+    if(aRes.error||jRes.error||wRes.error)setAssignWarn('Could not load the full schedule. Refresh before making changes.');
     setJobs((jRes.data as Job[]) || []);
     setWorkers((wRes.data as Profile[]) || []);
     setWeekAssignments((aRes.data as Assignment[]) || []);
@@ -97,12 +103,13 @@ export const AdminSchedulePage: React.FC = () => {
     setAssignWarn(null);
 
     // Fetch existing assignments across target dates to skip exact duplicates & warn on overlaps
-    const { data: existing } = await supabase
+    const { data: existing,error:checkError } = await supabase
       .from('assignments')
       .select('employee_id, job_id, work_date')
       .in('employee_id', selectedEmpIds)
       .in('work_date', activeAssignDates);
 
+    if(checkError){setAssignWarn(checkError.message);setBusy(false);return;}
     const exactSet = new Set((existing || []).map((r: any) => `${r.employee_id}|${r.job_id}|${r.work_date}`));
     const empDaySet = new Set((existing || []).map((r: any) => `${r.employee_id}|${r.work_date}`));
 
@@ -155,17 +162,53 @@ export const AdminSchedulePage: React.FC = () => {
       end_time: a.end_time,
       notes: a.notes
     }));
-    await supabase.from('assignments').insert(rows);
+    const {data,error:lookup}=await supabase.from('assignments').select('employee_id,job_id,work_date')
+      .gte('work_date',shiftDate(boardRange.start,7)).lte('work_date',shiftDate(boardRange.end,7));
+    if(lookup){setAssignWarn(lookup.message);setBusy(false);return;}
+    const seen=new Set((data||[]).map(a=>[a.employee_id,a.job_id,a.work_date].join('|')));
+    const fresh=rows.filter(a=>{
+      const key=[a.employee_id,a.job_id,a.work_date].join('|');
+      if(seen.has(key))return false;
+      seen.add(key);return true;
+    });
+    if(!fresh.length){setAssignWarn('These shifts already exist next week.');setBusy(false);return;}
+    const {error}=await supabase.from('assignments').insert(fresh);
+    if(error){setAssignWarn(error.message);setBusy(false);return;}
+    setAssignWarn(null);
     setBoardAnchor(shiftDate(boardAnchor, 7));
-    setAssignMsg(`Copied ${rows.length} shifts to next week.`);
+    setAssignMsg(`Copied ${fresh.length} shifts to next week.`);
     setBusy(false);
   };
 
   const removeAssignment = async (id: string) => {
-    await supabase.from('assignments').delete().eq('id', id);
+    if(busy||!window.confirm('Remove this assignment from the schedule?'))return;
+    setBusy(true);
+    const {error}=await supabase.from('assignments').delete().eq('id', id).select('id').single();
+    setBusy(false);
+    if(error){setAssignWarn(error.message);return;}
     await load();
   };
 
+  async function updateShift(ev:React.FormEvent<HTMLFormElement>){
+    ev.preventDefault();
+    if(!editing||busy)return;
+    const form=new FormData(ev.currentTarget);
+    const value=(field:string)=>String(form.get(field)||'').trim();
+    const work_date=value('date'),job_id=value('job');
+    setBusy(true);
+    try{
+      const {data}=await supabase.from('assignments').select('id').eq('employee_id',editing.employee_id)
+        .eq('job_id',job_id).eq('work_date',work_date).neq('id',editing.id).throwOnError();
+      if(data?.length){showError('This assignment already exists.');return;}
+      await supabase.from('assignments').update({job_id,work_date,start_time:value('start')||null,
+        end_time:value('end')||null,notes:value('notes')||null,acknowledged_at:null})
+        .eq('id',editing.id).eq('work_date',editing.work_date).eq('job_id',editing.job_id).select('id').single().throwOnError();
+      setEditing(null);setBoardAnchor(work_date);setAssignMsg('Shift updated. Awaiting crew confirmation.');
+      if(filterJobId && job_id!==filterJobId)setFilterJobId('');
+      if(work_date>=boardRange.start&&work_date<=boardRange.end)await load();
+    }catch{showError('Unable to update. Refresh the schedule and try again.');}
+    finally{setBusy(false);}
+  }
   // --- Schedule Text Generator ---
   const buildScheduleText = useCallback(
     async (empId: string, start: string, end: string, msgLang: 'en' | 'es') => {
@@ -278,16 +321,32 @@ export const AdminSchedulePage: React.FC = () => {
     return true;
   });
 
+  useEffect(()=>{
+    if(todayOnly){setBoardView('day');setBoardAnchor(todayNY());setSingle(true);setFilterJobId('');setFilterWorkerId('');}
+  },[todayOnly]);
   const shiftCountPreview = selectedEmpIds.length * activeAssignDates.length;
 
   return (
     <div>
       {/* 1. MULTI-DAY / MULTI-WORKER ASSIGNER */}
-      <div className="card">
-        <h3>Assign Crew (Multi-Day)</h3>
+      <dialog className="sheet" ref={modal} onCancel={e=>{e.preventDefault();if(!busy)setEditing(null)}}>
+        {editing&&<form key={editing.id} onSubmit={updateShift}>
+          <h3>Edit shift · {editing.profiles?.full_name}</h3>
+          <div className="field"><label>Job<select required name="job" defaultValue={editing.job_id}>
+            {!jobs.some(j=>j.id===editing.job_id)&&<option value={editing.job_id}>{editing.jobs?.title}</option>}
+            {jobs.map(j=><option key={j.id} value={j.id}>#{j.job_number} {j.title}</option>)}</select></label></div>
+          <div className="field"><label>Date<input required type="date" name="date" defaultValue={editing.work_date}/></label></div>
+          <div className="row">{(['start','end'] as const).map(k=><div className="field" key={k}><label>{k==='start'?'Start':'End'}<input name={k} defaultValue={editing[k==='start'?'start_time':'end_time']||''}/></label></div>)}</div>
+          <div className="field"><label>Notes<textarea name="notes" defaultValue={editing.notes||''}/></label></div>
+          <p className="muted">The worker will need to acknowledge this shift again.</p>
+          {editError&&<p role="alert">{editError}</p>}
+          <button disabled={busy} className="btn btn-primary">{t('save')}</button> <button disabled={busy} type="button" className="btn btn-secondary" onClick={()=>setEditing(null)}>{t('cancel')}</button>
+        </form>}
+      </dialog>
         {assignMsg && <div className="alert alert-ok">{assignMsg}</div>}
         {assignWarn && <div className="alert alert-warn">{assignWarn}</div>}
 
+      <details className="card fold"><summary>Assign crew · Multiple days</summary>
         <form onSubmit={bulkAssign}>
           <div className="field">
             <label>{t('navJobs')}</label>
@@ -382,29 +441,32 @@ export const AdminSchedulePage: React.FC = () => {
               : t('assignWorker')}
           </button>
         </form>
-      </div>
+      </details>
 
       {/* 2. INDEPENDENT MULTI-DAY SCHEDULE BOARD */}
       <div className="card">
         <div className="row between" style={{ marginBottom: 12 }}>
           <div>
-            <div className="muted">Schedule Board (Sat – Fri)</div>
+            <div className="muted">{single?'Day schedule':'Week schedule · Sat – Fri'}</div>
             <strong style={{ fontSize: 17 }}>
-              {formatShortDate(boardRange.start, lang)} – {formatShortDate(boardRange.end, lang)}
+              {single?formatShortDate(boardAnchor,lang):formatShortDate(boardRange.start,lang)+' – '+formatShortDate(boardRange.end,lang)}
             </strong>
           </div>
-          <div className="row">
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setBoardAnchor(shiftDate(boardAnchor, -7))}>← Prev</button>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setBoardAnchor(todayNY())}>This Week</button>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setBoardAnchor(shiftDate(boardAnchor, 7))}>Next →</button>
+          <div className="board-nav">
+            <button className="btn btn-secondary" aria-pressed={single} onClick={()=>{setSingle(!single);setBoardView('day')}}>{single?'Show week':'Single day'}</button>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setBoardAnchor(shiftDate(boardAnchor, single?-1:-7))}>← Prev</button>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setBoardAnchor(todayNY())}>{single?'Today':'This week'}</button>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setBoardAnchor(shiftDate(boardAnchor, single?1:7))}>Next →</button>
           </div>
         </div>
 
         <div className="sub-tabs" style={{ marginBottom: 12 }}>
-          <button type="button" className={`sub-tab-btn ${boardView === 'day' ? 'active' : ''}`} onClick={() => setBoardView('day')}>By Day</button>
-          <button type="button" className={`sub-tab-btn ${boardView === 'worker' ? 'active' : ''}`} onClick={() => setBoardView('worker')}>By Worker</button>
+          <button type="button" className={`sub-tab-btn ${boardView === 'day' ? 'active' : ''}`} onClick={() => setBoardView('day')}>By day</button>
+          <button type="button" className={`sub-tab-btn ${boardView === 'worker' ? 'active' : ''}`} onClick={() => {setSingle(false);setBoardView('worker')}}>By worker</button>
         </div>
 
+        <details className="fold">
+          <summary>Filters and tools{(filterJobId||filterWorkerId)?' · Filtered':''}</summary>
         <div className="row">
           <div className="field" style={{ flex: 1 }}>
             <label>Filter Job</label>
@@ -422,16 +484,17 @@ export const AdminSchedulePage: React.FC = () => {
           </div>
         </div>
 
-        {weekAssignments.length > 0 && (
+        {!single && weekAssignments.length > 0 && (
           <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={copyWeekToNext}>
             Copy Entire Week → Next Week
           </button>
         )}
+        </details>
       </div>
 
       {/* BOARD VIEW A: BY DAY */}
       {boardView === 'day' &&
-        weekDays.map((day) => {
+        (single?[boardAnchor]:weekDays).map((day) => {
           const dayItems = filteredAssignments.filter((a) => a.work_date === day);
           const scheduledIds = new Set(weekAssignments.filter((a) => a.work_date === day).map((a) => a.employee_id));
           const unscheduledCrew = (crewOnly.length ? crewOnly : workers).filter((w) => !scheduledIds.has(w.id));
@@ -439,7 +502,7 @@ export const AdminSchedulePage: React.FC = () => {
           for (const item of dayItems) empCounts.set(item.employee_id, (empCounts.get(item.employee_id) || 0) + 1);
 
           return (
-            <div className="card" key={day}>
+            <div className="card schedule-day" key={day}>
               <div className="day-header">
                 <strong>{formatShortDate(day, lang)}</strong>
                 <div className="row">
@@ -474,7 +537,8 @@ export const AdminSchedulePage: React.FC = () => {
                         <span className={`badge ${a.acknowledged_at ? 'badge-green' : 'badge-gray'}`}>
                           {a.acknowledged_at ? '✓' : 'Pending'}
                         </span>
-                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => removeAssignment(a.id)}>✕</button>
+                        <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={()=>{showError('');setEditing(a)}}>Edit</button>
+                        <button className="btn btn-secondary btn-sm" disabled={busy} onClick={() => removeAssignment(a.id)}>Remove</button>
                       </div>
                     </div>
                   );
@@ -514,7 +578,8 @@ export const AdminSchedulePage: React.FC = () => {
                         <strong>{formatShortDate(a.work_date, lang)}</strong> → #{a.jobs?.job_number} {a.jobs?.title}
                         <div className="muted">{a.start_time} – {a.end_time}{a.notes ? ` · ${a.notes}` : ''}</div>
                       </div>
-                      <button type="button" className="btn btn-secondary btn-sm" onClick={() => removeAssignment(a.id)}>✕</button>
+                      <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={()=>{showError('');setEditing(a)}}>Edit</button>
+                        <button className="btn btn-secondary btn-sm" disabled={busy} onClick={() => removeAssignment(a.id)}>Remove</button>
                     </div>
                   ))
                 )}

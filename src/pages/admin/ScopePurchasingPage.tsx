@@ -7,6 +7,7 @@ import { uploadOpsFile, getSignedOpsUrl } from '../../lib/storage';
 export const ScopePurchasingPage: React.FC = () => {
   const { profile } = useAuth();
   const isApprover = profile?.role === 'approver';
+  const [outstanding,filter]=useState(false);
   const [tab, setTab] = useState<'selections' | 'co' | 'po' | 'checks'>('selections');
   const [jobs, setJobs] = useState<Job[]>([]);
   const [workOrders, setWorkOrders] = useState<WorkOrder[]>([]);
@@ -76,8 +77,7 @@ export const ScopePurchasingPage: React.FC = () => {
 
       {tab === 'selections' && (
         <>
-          <div className="card">
-            <h3>Customer Selection &amp; Approval</h3>
+          <details className="card fold"><summary>Customer Selection &amp; Approval</summary>
             <form onSubmit={async (e) => {
               e.preventDefault();
               if (!jobId || !selProduct.trim()) return;
@@ -106,8 +106,7 @@ export const ScopePurchasingPage: React.FC = () => {
                 <div className="field" style={{ flex: 2 }}><label>Signed Drawing / Approval (PDF/photo)</label><input type="file" accept="application/pdf,image/*" onChange={(e) => setSelFile(e.target.files?.[0] || null)} /></div>
               </div>
               <button type="submit" className="btn btn-primary">Save Selection</button>
-            </form>
-          </div>
+            </form></details>
           {selections.map((s) => (
             <div className="card" key={s.id}>
               <div className="row between">
@@ -132,8 +131,7 @@ export const ScopePurchasingPage: React.FC = () => {
 
       {tab === 'co' && (
         <>
-          <div className="card">
-            <h3>Change Order / Extra Work</h3>
+          <details className="card fold"><summary>Change Order / Extra Work</summary>
             <form onSubmit={async (e) => {
               e.preventDefault();
               if (!jobId || !coTitle.trim()) return;
@@ -161,8 +159,7 @@ export const ScopePurchasingPage: React.FC = () => {
               <div className="field"><label>Requested Scope</label><textarea value={coScope} onChange={(e) => setCoScope(e.target.value)} required /></div>
               <div className="field"><label>Written Customer Approval (PDF/photo)</label><input type="file" accept="application/pdf,image/*" onChange={(e) => setCoFile(e.target.files?.[0] || null)} /></div>
               <button type="submit" className="btn btn-primary">Log Change Order</button>
-            </form>
-          </div>
+            </form></details>
           {changeOrders.map((c) => (
             <div className="card" key={c.id}>
               <div className="row between">
@@ -189,8 +186,7 @@ export const ScopePurchasingPage: React.FC = () => {
 
       {tab === 'po' && (
         <>
-          <div className="card">
-            <h3>Purchasing, Deliveries &amp; Returns</h3>
+          <details className="card fold"><summary>Purchasing, Deliveries &amp; Returns</summary>
             <form onSubmit={async (e) => {
               e.preventDefault();
               if (!jobId || !poVendor.trim() || !poItem.trim()) return;
@@ -217,9 +213,11 @@ export const ScopePurchasingPage: React.FC = () => {
                 <div className="field" style={{ flex: 1 }}><label>Qty</label><input type="number" step="0.5" value={poQty} onChange={(e) => setPoQty(e.target.value)} /></div>
               </div>
               <button type="submit" className="btn btn-primary">Add Order</button>
-            </form>
-          </div>
-          {pos.map((po) => (
+            </form></details>
+          <button className="btn btn-secondary" style={{marginBottom:12}} aria-pressed={outstanding} onClick={()=>filter(!outstanding)}>
+            {outstanding?'Show all orders':'Outstanding orders'} · {pos.filter(po=>!['delivered','credited'].includes(po.status)).length}
+          </button>
+          {pos.filter(po=>!outstanding||!['delivered','credited'].includes(po.status)).map((po) => (
             <div className="card" key={po.id}>
               <div className="row between">
                 <div>
@@ -244,8 +242,7 @@ export const ScopePurchasingPage: React.FC = () => {
 
       {tab === 'checks' && isApprover && (
         <>
-          <div className="card">
-            <h3>3-Way Job Check (Work Order + Field Sign-off + Invoice)</h3>
+          <details className="card fold"><summary>3-Way Job Check (Work Order + Field Sign-off + Invoice)</summary>
             <form onSubmit={async (e) => {
               e.preventDefault();
               if (!chkWoId) return;
@@ -276,8 +273,7 @@ export const ScopePurchasingPage: React.FC = () => {
               </div>
               {chkDisc && <div className="field"><label>Discrepancy Note</label><input value={chkNote} onChange={(e) => setChkNote(e.target.value)} /></div>}
               <button type="submit" className="btn btn-primary">Record Check</button>
-            </form>
-          </div>
+            </form></details>
           {checks.map((c) => (
             <div className="card" key={c.id} style={c.has_discrepancy ? { borderColor: '#B91C1C' } : undefined}>
               <div className="row between">

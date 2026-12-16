@@ -47,10 +47,14 @@ const AppShell: React.FC = () => {
     setActiveTab(profile.role === 'employee' ? 'today' : 'overview');
   }, [profile?.id, profile?.role]);
 
+  const [hoursDate,openDate]=useState<string>();
+  const [fromOverview,setFromOverview]=useState(false);
   const [shortcut,setShortcut] = useState(false);
   const [count,setCount] = useState(0);
   const [revision,refresh] = React.useReducer((n:number)=>n+1,0);
-  const navigate = (tab:AppTab,issues=false) => {
+  const navigate = (tab:AppTab,issues=false,dashboardAction=false) => {
+    openDate(undefined);
+    setFromOverview(activeTab==='overview'&&tab==='review'&&issues===false&&dashboardAction);
     setShortcut(issues);
     setActiveTab(tab);
     setDrawerOpen(false);
@@ -150,21 +154,21 @@ const AppShell: React.FC = () => {
                 </button>
               </div>
             )}
-            {!isAdmin && activeTab === 'today' && <TodayPage />}
+            {!isAdmin && activeTab === 'today' && <TodayPage onHours={d=>{navigate('hours');openDate(d)}} />}
             {!isAdmin && activeTab === 'emp_schedule' && <SchedulePage />}
-            {!isAdmin && activeTab === 'hours' && <MyHoursPage />}
+            {!isAdmin && activeTab === 'hours' && <MyHoursPage initialDate={hoursDate} />}
             {!isAdmin && activeTab === 'field' && <FieldHubPage />}
 
-            {isAdmin && activeTab === 'overview' && <OverviewPage onNavigate={navigate} />}
-            {isAdmin && activeTab === 'schedule' && <AdminSchedulePage />}
+            {isAdmin && activeTab === 'overview' && <OverviewPage onNavigate={(tab,issues)=>navigate(tab,issues,true)} />}
+            {isAdmin && activeTab === 'schedule' && <AdminSchedulePage todayOnly={shortcut} />}
             {isAdmin && activeTab === 'jobs' && <JobsPage />}
             {isAdmin && activeTab === 'progress' && <JobProgressPage />}
             {isAdmin && activeTab === 'execution' && <OperationsPage />}
             {isAdmin && activeTab === 'scope' && <ScopePurchasingPage />}
             {isAdmin && activeTab === 'subs' && <SubcontractorsPage />}
-            {isAdmin && activeTab === 'fleet' && <FleetToolsPage />}
+            {isAdmin && activeTab === 'fleet' && <FleetToolsPage equipment={shortcut} />}
             {isApprover && activeTab === 'expenses' && <AdminExpensesPage />}
-            {isApprover && activeTab === 'review' && <TimeReviewPage shortcut={shortcut} onChange={refresh} />}
+            {isApprover && activeTab === 'review' && <TimeReviewPage fromOverview={fromOverview} shortcut={shortcut} onChange={refresh} />}
             {isApprover && activeTab === 'team' && <EmployeesPage />}
             {isApprover && activeTab === 'reports' && <ReportsPage />}
             {isApprover && activeTab === 'margin' && <ProfitabilityPage />}

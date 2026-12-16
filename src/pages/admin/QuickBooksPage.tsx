@@ -7,6 +7,7 @@ import { todayNY, getPayWeekRange } from '../../lib/dates';
 export const QuickBooksPage: React.FC = () => {
   const { session } = useAuth();
   const range = getPayWeekRange(todayNY());
+  const [checking,check]=useState(true);
   const [status, setStatus] = useState<any>(null);
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [qboWorkers, setQboWorkers] = useState<{ key: string; name: string }[]>([]);
@@ -33,12 +34,13 @@ export const QuickBooksPage: React.FC = () => {
   }, [session?.access_token]);
 
   const load = useCallback(async () => {
+    check(true);
     const [pRes, sRes] = await Promise.all([
       supabase.from('profiles').select('*').order('full_name'),
       callQbo('qbo-sync', { action: 'status' }).catch(() => null)
     ]);
     setProfiles((pRes.data as Profile[]) || []);
-    if (sRes) setStatus(sRes);
+    setStatus(sRes);check(false);
   }, [callQbo]);
 
   useEffect(() => { load(); }, [load]);
@@ -98,9 +100,10 @@ export const QuickBooksPage: React.FC = () => {
         <div className="row between" style={{ marginBottom: 10 }}>
           <h2 style={{ margin: 0 }}>QuickBooks Online Sync</h2>
           <span className={`badge ${status?.connected ? 'badge-green' : 'badge-warn'}`}>
-            {status?.connected ? `Connected (${status.environment})` : 'Not Connected'}
+            {checking?'Checking…':!status?'Status unavailable':status.connected?`Connected (${status.environment})`:'Not connected'}
           </span>
         </div>
+        {!status&&!checking&&<button className="btn btn-secondary" onClick={load}>Check connection again</button>}
         {status?.realmId && (
           <p className="muted">Company Realm ID: <span className="mono">{status.realmId}</span> · Accepted Estimates auto-sync every 30 minutes.</p>
         )}

@@ -12,10 +12,13 @@ function toLocalDatetimeInput(iso: string | null): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-export const MyHoursPage: React.FC = () => {
+export const MyHoursPage = ({initialDate}:{initialDate?:string}) => {
+  const [openIds,setOpenIds]=useState<string[]>([]);
+  const [failed,setFailed]=useState(false);
+  const version=React.useRef(0);
   const { profile } = useAuth();
   const { lang, t } = useLang();
-  const [anchorDate, setAnchorDate] = useState(todayNY());
+  const [anchorDate, setAnchorDate] = useState(initialDate||todayNY());
   const [entries, setEntries] = useState<TimeEntry[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -38,13 +41,18 @@ export const MyHoursPage: React.FC = () => {
   const load = useCallback(async () => {
     if (!profile) return;
     setLoading(true);
-    const { data } = await supabase
+    const request=++version.current;
+    const [{data,error},corrections]=await Promise.all([supabase
       .from('time_entries')
       .select('*, jobs(id, job_number, title), time_breaks(*)')
       .eq('employee_id', profile.id)
       .gte('work_date', range.start)
       .lte('work_date', range.end)
-      .order('clock_in_at', { ascending: false });
+      .order('clock_in_at', { ascending: false }),
+      supabase.from('correction_requests').select('time_entry_id').eq('employee_id',profile.id).eq('status','open')]);
+    if(request!==version.current)return;
+    setFailed(!!(error||corrections.error));
+    setOpenIds((corrections.data||[]).map(x=>x.time_entry_id));
     setEntries((data as TimeEntry[]) || []);
     setLoading(false);
   }, [profile, range.start, range.end]);
@@ -53,6 +61,9 @@ export const MyHoursPage: React.FC = () => {
 
   const totalHours = entries.reduce((sum, e) => sum + computeNetHours(e), 0);
 
+  const move=(date:string)=>{
+    setAnchorDate(date);setEditingId(null);setCorrectingId(null);setNotice(null);setErrMsg(null);setReason('');
+  };
   const startEdit = (entry: TimeEntry) => {
     setCorrectingId(null);
     setErrMsg(null);
@@ -85,13 +96,17 @@ export const MyHoursPage: React.FC = () => {
 
   const submitCorrection = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!profile || !correctingId || !reason.trim()) return;
+    if (!profile || !correctingId || !reason.trim() || busy || openIds.includes(correctingId)) return;
+    setBusy(true);setErrMsg(null);
     const { error } = await supabase.from('correction_requests').insert({
       time_entry_id: correctingId,
       employee_id: profile.id,
       reason: reason.trim()
     });
+    setBusy(false);
+    if(error){setErrMsg(t('offlineWarning'));return;}
     if (!error) {
+      setOpenIds(ids=>[...ids,correctingId]);
       setNotice(t('correctionSubmitted'));
       setCorrectingId(null);
       setReason('');
@@ -112,22 +127,30 @@ export const MyHoursPage: React.FC = () => {
           </div>
         </div>
         <div className="row" style={{ marginTop: 12 }}>
-          <button type="button" className="btn btn-secondary btn-sm" onClick={() => setAnchorDate(shiftDate(anchorDate, -7))}>
+          <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => move(shiftDate(anchorDate, -7))}>
             ← {t('prevWeek')}
           </button>
-          <button type="button" className="btn btn-secondary btn-sm" onClick={() => setAnchorDate(shiftDate(anchorDate, 7))}>
+          <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => move(shiftDate(anchorDate, 7))}>
             {t('nextWeek')} →
           </button>
         </div>
       </div>
 
+      {range.start!==getPayWeekRange(todayNY()).start&&<button className="btn btn-secondary btn-block batch" disabled={busy} onClick={()=>move(todayNY())}>{lang==='es'?'Esta semana':'This week'}</button>}
+      {failed&&<div role="alert" className="card"><button className="btn btn-secondary" onClick={load}>{lang==='es'?'Reintentar':'Retry'}</button></div>}
+      {!loading&&!failed&&<div className="card hours-split">
+        <div><span>{t('statusApproved')}</span><strong>{entries.filter(e=>e.status==='approved').reduce((n,e)=>n+computeNetHours(e),0).toFixed(2)} h</strong></div>
+        <div><span>{t('statusPending')}</span><strong>{entries.filter(e=>e.status==='pending').reduce((n,e)=>n+computeNetHours(e),0).toFixed(2)} h</strong></div>
+        <div><span>{lang==='es'?'Correcciones':'Corrections'}</span><strong>{entries.filter(e=>openIds.includes(e.id)).length}</strong></div>
+      </div>}
+      {!loading&&!failed&&!entries.length&&<p className="card muted">{lang==='es'?'Sin registros esta semana.':'No shifts this week.'}</p>}
       {notice && <div className="alert alert-ok">{notice}</div>}
       {errMsg && <div className="alert alert-error">{errMsg}</div>}
 
       {loading ? (
         <div className="card">{t('loading')}</div>
       ) : (
-        entries.map((entry) => {
+        !failed&&entries.map((entry,index) => {
           const hrs = computeNetHours(entry);
           const breakMins = computeBreakMinutes(entry.time_breaks);
           const isMissingOut = !entry.clock_out_at && entry.work_date < todayNY();
@@ -148,13 +171,18 @@ export const MyHoursPage: React.FC = () => {
             : t('statusPending');
 
           return (
-            <div className="card" key={entry.id}>
+            <React.Fragment key={entry.id}>
+            {entries[index-1]?.work_date!==entry.work_date&&<div className="row between group-title">
+              <strong>{formatShortDate(entry.work_date,lang)}</strong>
+              <b>{entries.filter(e=>e.work_date===entry.work_date).reduce((n,e)=>n+computeNetHours(e),0).toFixed(2)} h</b></div>}
+            <div className="card">
               <div className="row between">
-                <strong>{formatShortDate(entry.work_date, lang)}</strong>
+                <strong>{entry.jobs?'#'+entry.jobs.job_number:t('unassignedJob')}</strong>
+                {openIds.includes(entry.id)&&<span className="badge badge-warn">{lang==='es'?'En revisión':'Correction requested'}</span>}
                 <span className={`badge ${statusClass}`}>{statusText}</span>
               </div>
               <p style={{ margin: '6px 0 4px' }}>
-                {entry.jobs ? `#${entry.jobs.job_number} ${entry.jobs.title}` : t('unassignedJob')}
+                {entry.jobs?.title}
               </p>
               <p className="muted">
                 {formatTimeNY(entry.clock_in_at, lang)} – {formatTimeNY(entry.clock_out_at, lang)}
@@ -166,7 +194,7 @@ export const MyHoursPage: React.FC = () => {
                   <button type="button" className="btn btn-primary btn-sm" onClick={() => startEdit(entry)}>
                     {t('editTime')}
                   </button>
-                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => { setEditingId(null); setCorrectingId(entry.id); }}>
+                  <button type="button" className="btn btn-secondary btn-sm" disabled={busy||openIds.includes(entry.id)} onClick={() => { setReason('');setEditingId(null); setCorrectingId(entry.id); }}>
                     {t('requestCorrection')}
                   </button>
                 </div>
@@ -186,7 +214,7 @@ export const MyHoursPage: React.FC = () => {
                   </div>
                   <div className="field">
                     <label>{t('editReasonLabel')}</label>
-                    <input value={editReason} onChange={(e) => setEditReason(e.target.value)} placeholder="Forgot to clock out at 4:00 PM" />
+                    <input value={editReason} onChange={(e) => setEditReason(e.target.value)} placeholder={lang==='es'?'Olvidé registrar mi salida':'Forgot to clock out'} />
                   </div>
                   <div className="action-row">
                     <button type="submit" className="btn btn-primary btn-sm" disabled={busy}>{t('save')}</button>
@@ -202,12 +230,12 @@ export const MyHoursPage: React.FC = () => {
                     <textarea value={reason} onChange={(e) => setReason(e.target.value)} required />
                   </div>
                   <div className="action-row">
-                    <button type="submit" className="btn btn-primary btn-sm">{t('submitCorrection')}</button>
+                    <button type="submit" className="btn btn-primary btn-sm" disabled={busy}>{t('submitCorrection')}</button>
                     <button type="button" className="btn btn-secondary btn-sm" onClick={() => setCorrectingId(null)}>{t('cancel')}</button>
                   </div>
                 </form>
               )}
-            </div>
+            </div></React.Fragment>
           );
         })
       )}

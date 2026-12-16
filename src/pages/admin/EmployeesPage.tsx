@@ -8,6 +8,11 @@ import { formatPhoneDisplay } from '../../lib/phoneAuth';
 export const EmployeesPage: React.FC = () => {
   const { session } = useAuth();
   const { t } = useLang();
+  const [search,find]=useState('');
+  const [status,filter]=useState('active');
+  const [reset,setReset]=useState('');
+  const [newPin,setNewPin]=useState('');
+  const [saving,setSaving]=useState(false);
   const [users, setUsers] = useState<Profile[]>([]);
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
@@ -60,17 +65,21 @@ export const EmployeesPage: React.FC = () => {
   };
 
   const resetPin = async (u: Profile) => {
-    const nextPin = window.prompt(`New 6-digit PIN for ${u.full_name}:`);
+    if(saving||!/^\d{6}$/.test(newPin))return;
+    const nextPin=newPin;
+    setSaving(true);
     if (!nextPin || nextPin.trim().length < 6) return;
     try {
       await callAdminApi('admin-users', { action: 'reset_pin', userId: u.id, pin: nextPin.trim() });
+      setReset('');setNewPin('');
       setMsg(`PIN updated for ${u.full_name}.`);
     } catch (err: any) {
       setMsg(err.message);
-    }
+    } finally { setSaving(false); }
   };
 
   const toggleActive = async (u: Profile) => {
+    if(!window.confirm((u.is_active?'Deactivate ':'Reactivate ')+u.full_name+'?'))return;
     try {
       await callAdminApi('admin-users', { action: 'toggle_active', userId: u.id, isActive: !u.is_active });
       await load();
@@ -81,9 +90,9 @@ export const EmployeesPage: React.FC = () => {
 
   return (
     <div>
-      <div className="card">
-        <h3>{t('addEmployee')}</h3>
-        {msg && <div className="alert alert-ok">{msg}</div>}
+      <h2>{t('navEmployees')}</h2>
+      {msg&&<div className="card" role="status">{msg}</div>}
+      <details className="card fold"><summary>{t('addEmployee')}</summary>
         <form onSubmit={addUser}>
           <div className="row">
             <div className="field" style={{ flex: 1, minWidth: 160 }}>
@@ -98,7 +107,7 @@ export const EmployeesPage: React.FC = () => {
           <div className="row">
             <div className="field" style={{ flex: 1, minWidth: 140 }}>
               <label>{t('pinLabel')}</label>
-              <input value={pin} onChange={(e) => setPin(e.target.value)} placeholder="6+ digits" required />
+              <input type="password" autoComplete="new-password" inputMode="numeric" pattern="[0-9]{6,}" value={pin} onChange={(e) => setPin(e.target.value)} placeholder="6+ digits" required />
             </div>
             <div className="field" style={{ flex: 1, minWidth: 160 }}>
               <label>{t('role')}</label>
@@ -111,9 +120,15 @@ export const EmployeesPage: React.FC = () => {
           </div>
           <button type="submit" className="btn btn-primary">{t('addEmployee')}</button>
         </form>
+      </details>
+      <div className="finder">
+        <input type="search" aria-label="Search team" placeholder="Name, role or phone" value={search} onChange={e=>find(e.target.value)}/>
+        <select aria-label="Account status" value={status} onChange={e=>filter(e.target.value)}>
+          <option value="active">Active</option><option value="inactive">Inactive</option><option value="all">Everyone</option>
+        </select>
       </div>
-
-      {users.map((u) => (
+      {users.filter(u=>(status==='all'||(status==='active')===u.is_active)&&
+        [u.full_name,u.phone_e164,u.role].join(' ').toLowerCase().includes(search.toLowerCase().trim())).map((u) => (
         <div className="card" key={u.id}>
           <div className="row between">
             <div>
@@ -125,7 +140,7 @@ export const EmployeesPage: React.FC = () => {
               <button type="button" className="btn btn-primary btn-sm" onClick={() => sendMagicLink(u)}>
                 {t('textLoginLink')}
               </button>
-              <button type="button" className="btn btn-secondary btn-sm" onClick={() => resetPin(u)}>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={()=>{setReset(reset===u.id?'':u.id);setNewPin('');}}>
                 {t('resetPin')}
               </button>
               <button type="button" className="btn btn-secondary btn-sm" onClick={() => toggleActive(u)}>
@@ -133,6 +148,10 @@ export const EmployeesPage: React.FC = () => {
               </button>
             </div>
           </div>
+          {reset===u.id&&<form className="field" onSubmit={e=>{e.preventDefault();resetPin(u)}}>
+            <label>New six-digit PIN<input type="password" required pattern="[0-9]{6}" maxLength={6} inputMode="numeric" autoComplete="new-password" value={newPin} onChange={e=>setNewPin(e.target.value)}/></label>
+            <button disabled={saving} className="btn btn-primary">{t('save')}</button>
+          </form>}
         </div>
       ))}
     </div>

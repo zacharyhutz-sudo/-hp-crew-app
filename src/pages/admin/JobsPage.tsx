@@ -263,11 +263,11 @@ export const JobsPage: React.FC = () => {
   const filtered = jobs.filter((j) => {
     if (statusFilter !== 'all' && j.status !== statusFilter) return false;
     if (!search.trim()) return true;
-    const q = search.toLowerCase();
+    const q = search.trim().toLowerCase().replace(/^#/,'');
     return (
       j.job_number.toLowerCase().includes(q) ||
       j.title.toLowerCase().includes(q) ||
-      j.address.toLowerCase().includes(q) ||
+      j.address.toLowerCase().includes(q) || (j.customer_phone||'').includes(q) ||
       (j.customer_name || '').toLowerCase().includes(q)
     );
   });
@@ -293,7 +293,7 @@ export const JobsPage: React.FC = () => {
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by Job #, name, customer, or address..."
+            type="search" aria-label="Search jobs, addresses or customer phones" placeholder="Job #, name, address or phone"
           />
         </div>
       </div>
@@ -346,11 +346,16 @@ export const JobsPage: React.FC = () => {
 
                 <div className="muted" style={{ marginTop: 6 }}>
                   {j.address}
-                  {j.access_code ? ` · ${t('doorCode')}: ${j.access_code}` : ''}
+
                   {j.planned_crew_days ? ` · ${j.planned_crew_days}d planned` : ''}
                   {isApprover && j.contract_amount ? ` · $${Number(j.contract_amount).toLocaleString()}` : ''}
                 </div>
 
+                <details className="fold job-details"><summary>Job details &amp; actions</summary>
+                {j.access_code&&<p>{t('doorCode')} · {j.access_code}</p>}
+                <div className="row">
+                  {j.address&&j.address!==j.title&&<a className="btn btn-secondary" href={'https://maps.google.com/?q='+encodeURIComponent(j.address)} target="_blank" rel="noreferrer">{t('viewDirections')}</a>}
+                </div>
                 {(j.customer_name || j.customer_phone) && (
                   <div className="muted" style={{ marginTop: 4 }}>
                     Customer: <strong>{j.customer_name || '—'}</strong>
@@ -397,6 +402,7 @@ export const JobsPage: React.FC = () => {
                     </button>
                   )}
                 </div>
+                </details>
               </>
             )}
           </div>

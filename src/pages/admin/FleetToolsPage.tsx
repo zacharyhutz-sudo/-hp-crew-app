@@ -2,8 +2,8 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { supabase } from '../../lib/supabase';
 import { todayNY, shiftDate } from '../../lib/dates';
 
-export const FleetToolsPage: React.FC = () => {
-  const [tab, setTab] = useState<'vehicles' | 'tools'>('vehicles');
+export const FleetToolsPage = ({equipment=false}:{equipment?:boolean}) => {
+  const [tab, setTab] = useState<'vehicles' | 'tools'>(equipment?'tools':'vehicles');
   const [vehicles, setVehicles] = useState<any[]>([]);
   const [logs, setLogs] = useState<any[]>([]);
   const [tools, setTools] = useState<any[]>([]);
@@ -55,7 +55,7 @@ export const FleetToolsPage: React.FC = () => {
 
       {tab === 'vehicles' ? (
         <>
-          {vehicles.map((v) => {
+          {[...vehicles].sort((a,b)=>(a.tag_expires_at||'9999').localeCompare(b.tag_expires_at||'9999')).map((v) => {
             const tagExpired = v.tag_expires_at && v.tag_expires_at < today;
             const tagSoon = v.tag_expires_at && !tagExpired && v.tag_expires_at <= soon;
             return (
@@ -83,8 +83,7 @@ export const FleetToolsPage: React.FC = () => {
             );
           })}
 
-          <div className="card">
-            <h3>Add Vehicle or Trailer</h3>
+          <details className="card fold"><summary>Add Vehicle or Trailer</summary>
             <form onSubmit={async (e) => {
               e.preventDefault();
               if (!vName.trim()) return;
@@ -115,11 +114,9 @@ export const FleetToolsPage: React.FC = () => {
                 <div className="field" style={{ flex: 1 }}><label>Tag Expiration</label><input type="date" value={tagExp} onChange={(e) => setTagExp(e.target.value)} /></div>
               </div>
               <button type="submit" className="btn btn-primary">Add Vehicle</button>
-            </form>
-          </div>
+            </form></details>
 
-          <div className="card">
-            <h3>Log Service or Driver-Reported Issue</h3>
+          <details className="card fold"><summary>Log Service or Driver-Reported Issue</summary>
             <form onSubmit={async (e) => {
               e.preventDefault();
               if (!logVid || !logDesc.trim()) return;
@@ -159,12 +156,11 @@ export const FleetToolsPage: React.FC = () => {
                 {l.status === 'open_issue' && <span className="badge badge-red" style={{ marginLeft: 8 }}>Open Issue</span>}
               </div>
             ))}
-          </div>
+          </details>
         </>
       ) : (
         <>
-          <div className="card">
-            <h3>Check Out Tool, Trailer, or Rental</h3>
+          <details className="card fold"><summary>Check out tool, trailer, or rental</summary>
             <form onSubmit={async (e) => {
               e.preventDefault();
               if (!tName.trim()) return;
@@ -190,10 +186,9 @@ export const FleetToolsPage: React.FC = () => {
                 </label>
                 <button type="submit" className="btn btn-primary">Check Out</button>
               </div>
-            </form>
-          </div>
+            </form></details>
 
-          {tools.map((it) => {
+          {[...tools].sort((a,b)=>Number(b.status==='checked_out'&&!!b.return_due_at&&b.return_due_at<today)-Number(a.status==='checked_out'&&!!a.return_due_at&&a.return_due_at<today)).map((it) => {
             const overdue = it.status === 'checked_out' && it.return_due_at && it.return_due_at < today;
             return (
               <div className="card" key={it.id} style={overdue ? { borderColor: '#B91C1C', borderWidth: 2 } : undefined}>

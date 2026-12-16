@@ -73,6 +73,7 @@ export const ProfitabilityPage: React.FC = () => {
             .reduce((sum, ex) => sum + ex.amount_cents / 100, 0);
 
           const totalCost = laborCost + subCost + expCost;
+          const incomplete=!totalCost||entries.some(e=>e.job_id===j.id&&(!e.clock_out_at||!rates[e.employee_id]));
           const profit = contract - totalCost;
           const marginPct = contract > 0 ? (profit / contract) * 100 : null;
           const belowTarget = marginPct !== null && marginPct < TARGET_MARGIN;
@@ -87,7 +88,7 @@ export const ProfitabilityPage: React.FC = () => {
                   </div>
                 </div>
                 <div>
-                  {marginPct === null ? (
+                  {contract>0&&incomplete?<span className="badge badge-warn">Check costs, rates and hours</span>:marginPct === null ? (
                     <span className="badge badge-gray">Set Contract $</span>
                   ) : (
                     <span className={`badge ${belowTarget ? 'badge-red' : 'badge-green'}`}>
@@ -106,7 +107,7 @@ export const ProfitabilityPage: React.FC = () => {
                   onBlur={(e) => updateContract(j.id, e.target.value)}
                   style={{ width: 150, minHeight: 36, padding: '4px 8px', borderRadius: 8, border: '1px solid #CBD5E1' }}
                 />
-                {contract > 0 && <span className="muted">Est. Profit: <strong>${profit.toFixed(0)}</strong></span>}
+                {!incomplete && contract > 0 && <span className="muted">Est. Profit: <strong>${profit.toFixed(0)}</strong></span>}
               </div>
             </div>
           );

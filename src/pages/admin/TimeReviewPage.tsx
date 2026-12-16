@@ -13,7 +13,7 @@ const eastern = (iso:string|null) => iso ? new Intl.DateTimeFormat('sv-SE',{
   timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'
 }).format(new Date(iso)).replace(' ','T') : '';
 
-export function TimeReviewPage({shortcut,onChange}:{shortcut:boolean;onChange:()=>void}) {
+export function TimeReviewPage({shortcut,fromOverview,onChange}:{shortcut:boolean;fromOverview:boolean;onChange:()=>void}) {
   const {lang,t}=useLang();
   const L=(en:string,es:string)=>lang==='es'?es:en;
   const [date,setDate]=useFilter('reviewDate',todayNY());
@@ -37,7 +37,10 @@ export function TimeReviewPage({shortcut,onChange}:{shortcut:boolean;onChange:()
   const time=(e:TimeEntry)=>formatTimeNY(e.clock_in_at,lang)+' – '+formatTimeNY(e.clock_out_at,lang);
   const reason=t('auditReasonPrompt');
 
-  useEffect(()=>{if(shortcut) setFilter('issues');},[shortcut]);
+  useEffect(()=>{
+    if(shortcut)setFilter('issues');
+    else if(fromOverview){setDate(todayNY());setFilter('pending');}
+  },[shortcut,fromOverview]);
   useEffect(()=>{
     if(action) dialog.current?.showModal();
     else dialog.current?.close();

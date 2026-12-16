@@ -8,6 +8,17 @@ import { todayNY, formatShortDate } from '../../lib/dates';
 export const SchedulePage: React.FC = () => {
   const { profile } = useAuth();
   const { lang, t } = useLang();
+  const [error,setError]=useState('');
+  const [busy,setBusy]=useState(false);
+  const acknowledge=async(id:string)=>{
+    if(busy||!profile)return;
+    setBusy(true);setError('');
+    const acknowledged_at=new Date().toISOString();
+    const {error}=await supabase.from('assignments').update({acknowledged_at}).eq('id',id).eq('employee_id',profile.id).select('id').single();
+    if(error)setError(t('offlineWarning'));
+    else setItems(prev=>prev.map(a=>a.id===id?{...a,acknowledged_at}:a));
+    setBusy(false);
+  };
   const [items, setItems] = useState<Assignment[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -19,7 +30,9 @@ export const SchedulePage: React.FC = () => {
       .eq('employee_id', profile.id)
       .gte('work_date', todayNY())
       .order('work_date', { ascending: true })
-      .then(({ data }) => {
+      .order('start_time')
+      .then(({ data,error }) => {
+        if(error)setError(t('offlineWarning'));
         setItems((data as Assignment[]) || []);
         setLoading(false);
       });
@@ -30,6 +43,7 @@ export const SchedulePage: React.FC = () => {
   return (
     <div>
       <h2 style={{ margin: '0 0 12px' }}>{t('upcomingSchedule')}</h2>
+      {error&&<p role="alert">{error}</p>}
       {items.length === 0 ? (
         <div className="card">
           <h3>{t('noJobAssigned')}</h3>
@@ -53,6 +67,11 @@ export const SchedulePage: React.FC = () => {
               {(a.start_time || a.end_time) && (
                 <p className="muted">{a.start_time || ''} {a.end_time ? `– ${a.end_time}` : ''}</p>
               )}
+              {a.notes&&<p>{a.notes}</p>}
+              <div className="row">
+                {job?.address&&<a className="btn btn-secondary" href={'https://maps.google.com/?q='+encodeURIComponent(job.address)} target="_blank" rel="noreferrer">{t('viewDirections')}</a>}
+                {a.acknowledged_at?<span className="badge badge-green">{t('scheduleAcknowledged')}</span>:<button className="btn btn-primary" disabled={busy} onClick={()=>acknowledge(a.id)}>{t('acknowledgeSchedule')}</button>}
+              </div>
               {instructions && <p style={{ marginTop: 8 }}>{instructions}</p>}
             </div>
           );

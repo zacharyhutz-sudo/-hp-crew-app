@@ -75,12 +75,13 @@ export const JobProgressPage: React.FC = () => {
           const actual = Math.round((actualDaysByJob.get(j.id) || 0) * 10) / 10;
           const over = planned > 0 && actual > planned;
           return (
-            <div key={j.id} className="row between" style={{ padding: '8px 0', borderBottom: '1px solid #E2E8F0' }}>
+            <div key={j.id} className="metric-line">
               <div><strong>#{j.job_number}</strong> {j.title}</div>
               <div>
                 <span className={`badge ${over ? 'badge-red' : 'badge-green'}`}>
-                  {actual} / {planned || '—'} days
+                  {actual} days · {planned?planned+' planned':'No target set'}
                 </span>
+                {planned>0&&<progress className={over?'over':''} value={Math.min(actual,planned)} max={planned}/>}
               </div>
             </div>
           );

@@ -19,6 +19,16 @@ function certStatus(certs: SubcontractorCertificate[] = [], type: 'workers_comp'
 }
 
 export const SubcontractorsPage: React.FC = () => {
+  type Link={contact:string;company:string|null;trade:string;job_number:string;title:string};
+  const [links,setLinks]=useState<Link[]>([]);
+  const [historyError,setHistoryError]=useState(false);
+  const [search,find]=useState('');
+  const [filter,byTrade]=useState('');
+  useEffect(()=>{supabase.rpc('crew_trade_history').then(({data,error})=>{
+    setHistoryError(!!error);setLinks(data||[]);
+  });},[]);
+  const matches=(trade:string,...values:(string|null|undefined)[])=>
+    (!filter||trade===filter)&&[trade,...values].join(' ').toLowerCase().includes(search.toLowerCase().trim());
   const { t } = useLang();
   const [subs, setSubs] = useState<Subcontractor[]>([]);
   const [jobs, setJobs] = useState<Job[]>([]);
@@ -147,8 +157,12 @@ export const SubcontractorsPage: React.FC = () => {
       <h2>{t('subsTitle')}</h2>
       {msg && <div className="alert alert-error">{msg}</div>}
 
-      {/* Subcontractor Directory */}
-      {subs.map((s) => {
+      <div className="finder">
+        <input type="search" aria-label="Search directory" placeholder="Name, company, phone or job" value={search} onChange={e=>find(e.target.value)}/>
+        <select aria-label="Trade" value={filter} onChange={e=>byTrade(e.target.value)}><option value="">All trades</option>
+          {Array.from(new Set([...subs,...links].map(x=>x.trade))).sort().map(x=><option key={x}>{x}</option>)}</select>
+      </div>
+      {subs.filter(s=>matches(s.trade,s.company_name,s.contact_name,s.phone)).map((s) => {
         const wc = certStatus(s.subcontractor_certificates, 'workers_comp');
         const gl = certStatus(s.subcontractor_certificates, 'general_liability');
         return (
@@ -171,9 +185,21 @@ export const SubcontractorsPage: React.FC = () => {
         );
       })}
 
+      <details className="card fold" open={!!search||!!filter}>
+        <summary>Project history · {links.filter(x=>matches(x.trade,x.contact,x.company,x.title,'#'+x.job_number)).length}</summary>
+        {historyError?<p role="alert">History unavailable.</p>:<p className="muted">Historical relationships only. No active work orders are created.</p>}
+        {Array.from(new Set(links.map(x=>x.contact))).map(contact=>{
+          const records=links.filter(x=>x.contact===contact&&matches(x.trade,x.contact,x.company,x.title,'#'+x.job_number));
+          if(!records.length)return null;
+          return <details className="fold metric-line" key={contact}>
+            <summary>{contact} · {records[0].trade} ({records.length})</summary>
+            {records[0].company&&<p>{records[0].company}</p>}
+            {records.map(x=><p className="muted" key={x.job_number}>#{x.job_number} · {x.title}</p>)}
+          </details>
+        })}
+      </details>
       {/* Add Subcontractor */}
-      <div className="card">
-        <h3>{t('addSub')}</h3>
+      <details className="card fold"><summary>{t('addSub')}</summary>
         <form onSubmit={addSub}>
           <div className="row">
             <div className="field" style={{ flex: 2, minWidth: 160 }}>
@@ -208,12 +234,10 @@ export const SubcontractorsPage: React.FC = () => {
             <input type="file" accept="application/pdf,image/*" onChange={(e) => setW9File(e.target.files?.[0] || null)} />
           </div>
           <button type="submit" className="btn btn-primary">{t('addSub')}</button>
-        </form>
-      </div>
+        </form></details>
 
       {/* Add WC / GL Certificate */}
-      <div className="card">
-        <h3>{t('addCert')}</h3>
+      <details className="card fold"><summary>{t('addCert')}</summary>
         <form onSubmit={addCert}>
           <div className="row">
             <div className="field" style={{ flex: 1, minWidth: 160 }}>
@@ -260,12 +284,12 @@ export const SubcontractorsPage: React.FC = () => {
             <input type="file" accept="application/pdf,image/*" onChange={(e) => setCertFile(e.target.files?.[0] || null)} />
           </div>
           <button type="submit" className="btn btn-primary">{t('addCert')}</button>
-        </form>
-      </div>
+        </form></details>
 
       {/* Work Orders with Hard Compliance Flag */}
       <div className="card">
         <h3>{t('workOrdersTitle')}</h3>
+        <details className="fold"><summary>New work order</summary>
         <form onSubmit={addWorkOrder} style={{ marginBottom: 16 }}>
           <div className="row">
             <div className="field" style={{ flex: 1, minWidth: 160 }}>
@@ -301,6 +325,7 @@ export const SubcontractorsPage: React.FC = () => {
           <button type="submit" className="btn btn-primary">{t('addWorkOrder')}</button>
         </form>
 
+        </details>
         {workOrders.map((w) => (
           <div key={w.id} className="row between" style={{ padding: '10px 0', borderTop: '1px solid #E2E8F0' }}>
             <div>
