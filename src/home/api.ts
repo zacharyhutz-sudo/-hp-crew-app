@@ -4,7 +4,12 @@ export const labels={
   photo:'Photo',spec:'Appliance specs'
 };
 export type Kind=keyof typeof labels;
+export const requestNames={form:'Customer form',selection:'Material selection',change:'Change order'};
+export type RequestType=keyof typeof requestNames;
 export type Entry={
+ request?:{type:'change';amount:number;impact:string}|{type:'form'|'selection';fields:string[]};
+ response?:{values:string[];comment:string|null};
+ submitted?:string;respondent?:string;
  id:string;kind:Kind;title:string;note:string|null;day:string|null;file:boolean;
  homeowner:boolean;state:'open'|'submitted'|'done';reply:string|null;created:string;
 };
@@ -39,6 +44,22 @@ export async function share(call:Call,job:string,form:HTMLFormElement){
  const title=String(f.get('title')||'').trim() || (file instanceof File?file.name:'');
  if(!title||title.length>160)throw Error('Enter a title of up to 160 characters.');
  const fields:Args={job,title,kind:String(f.get('kind')),note:String(f.get('note')||''),day:String(f.get('day')||'')};
+ const category=fields.kind;
+ const request=Object.hasOwnProperty.call(requestNames,category);
+ if(request){
+   fields.kind='task';
+   fields.category=category;
+   if(category==='change'){
+     fields.amount=String(f.get('amount'));
+     fields.impact=String(f.get('impact')||'').trim();
+     if(!fields.note.trim()||!fields.impact)throw Error('Describe the work and schedule impact.');
+   }else{
+     const lines=String(f.get('fields')||'').split(/\r?\n/).map(v=>v.trim()).filter(Boolean);
+     if(lines.length<(category==='form'?1:2)||lines.length>8||lines.some(v=>v.length>120)||new Set(lines.map(v=>v.toLowerCase())).size!==lines.length)
+       throw Error('Check the number and length of the lines and remove duplicates.');
+     fields.fields=JSON.stringify(lines);
+   }
+ }
  if(file instanceof File&&file.size){
    if(file.size>20*1024*1024)throw Error('Choose a file under 20 MB.');
    const mime=file.type.toLowerCase();
@@ -51,7 +72,7 @@ export async function share(call:Call,job:string,form:HTMLFormElement){
    if(error)throw Error('Upload failed. Check the file and your connection.');
    fields.path=slot.path;
  }
- await call('post',fields);
+ await call(request?'request':'post',fields);
 }
 export const dateLabel=(v:string)=>new Date(v.slice(0,10)+'T12:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
 export const dollars=(v:number)=>v.toLocaleString('en-US',{style:'currency',currency:'USD'});

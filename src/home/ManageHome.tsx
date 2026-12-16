@@ -1,3 +1,5 @@
+import {RequestFields,Receipt} from './Requests';
+import {RequestType,requestNames} from './api';
 import Sharing from './Sharing';
 import React,{useCallback,useEffect,useState} from 'react';
 import { useAuth } from '../contexts/AuthContext';
@@ -5,6 +7,7 @@ import { Job } from '../types/database';
 import {accept,Args,client,dateLabel,Kind,labels,Person,share,View} from './api';
 import {FileLink,ProjectHome} from './Home';
 
+const types={...labels,...requestNames};
 const clean=(phone:string)=>phone.replace(/\D/g,'').replace(/^1(?=\d{10}$)/,'');
 const errorText=(err:unknown)=>err instanceof Error?err.message:'Could not finish this action.';
 const getValues=(form:HTMLFormElement)=>Object.fromEntries(new FormData(form)) as Args;
@@ -17,7 +20,7 @@ export default function ManageHome({job,back}:{job:Job;back:()=>void}){
   const [data,setData]=useState<View>();
   const [editing,edit]=useState<Person|'new'|null>(null);
   const [tab,select]=useState<Tab>('Customers');
-  const [kind,choose]=useState<Kind>('visit');
+  const [kind,choose]=useState<Kind|RequestType>('visit');
   const [busy,wait]=useState(false);
   const [err,fail]=useState('');
   const [msg,say]=useState('');
@@ -152,14 +155,16 @@ export default function ManageHome({job,back}:{job:Job;back:()=>void}){
           <h3>Share with homeowners</h3>
           <form onSubmit={e=>{
             e.preventDefault();const form=e.currentTarget;
+            if(kind in requestNames&&!confirm('Publish this request to everyone on the job? The first response will be recorded for the project.'))return;
             run(async()=>{await share(call,job.id,form);form.reset();choose('visit')},'Shared with this project.');
           }}>
-            <label>Type<select name="kind" value={kind} onChange={e=>choose(e.target.value as Kind)}>{(Object.keys(labels) as Kind[]).filter(k=>!data.automatic||k!=='invoice').map(k=><option key={k} value={k}>{labels[k]}</option>)}</select></label>
+            <label>Type<select name="kind" value={kind} onChange={e=>choose(e.target.value as Kind|RequestType)}>{(Object.keys(types) as (Kind|RequestType)[]).filter(k=>!data.automatic||k!=='invoice').map(k=><option key={k} value={k}>{types[k]}</option>)}</select></label>
             <div key={kind}>
               <label>{kind==='trade'?'Company name only':'Title'}<input name="title" maxLength={160} required/></label>
-              <label>{kind==='trade'?'Trade only · no phone or contact details':'Details (optional)'}<textarea name="note" maxLength={2000}/></label>
+              <label>{kind==='trade'?'Trade only · no phone or contact details':kind==='change'?'Describe the proposed work':'Details (optional)'}<textarea required={kind==='change'} name="note"  maxLength={2000}/></label>
+              {kind in requestNames&&<RequestFields type={kind as RequestType}/>}
               {kind!=='trade'&&<>
-                <label>{kind==='task'?'Due date (optional)':'Date'}<input type="date" name="day" required={kind==='visit'}/></label>
+                <label>{kind==='task'||kind in requestNames?'Due date (optional)':'Date'}<input type="date" name="day" required={kind==='visit'}/></label>
                 <label>Photo or PDF · Up to 20 MB<input type="file" name="file" accept={accept} required={['photo','plan','permit','spec','document'].includes(kind)}/></label>
               </>}
             </div>
@@ -168,10 +173,10 @@ export default function ManageHome({job,back}:{job:Job;back:()=>void}){
         </div>
         <div className="card"><h3>Shared items · {data.entries.length}</h3>
           {data.entries.map(e=><article className="metric-line" key={e.id}>
-            <small>{e.homeowner?'Homeowner · ':''}{labels[e.kind]} · {dateLabel(e.day||e.created)} {e.state==='done'?' · Complete':''}</small>
-            <h3>{e.title}</h3>{e.note&&<p>{e.note}</p>}{e.reply&&<p className="alert alert-ok">Response · {e.reply}</p>}
+            <small>{e.homeowner?'Homeowner · ':''}{e.request?requestNames[e.request.type]:labels[e.kind]} · {dateLabel(e.day||e.created)} {e.state==='done'?' · Complete':''}</small>
+            <h3>{e.title}</h3>{e.note&&<p>{e.note}</p>}<Receipt entry={e} admin/>
             <div className="row"><FileLink call={call} job={job.id} entry={e}/>
-              {['task','timeline'].includes(e.kind)&&e.state!=='done'&&<button className="btn btn-primary" onClick={()=>run(()=>call('complete',{job:job.id,item:e.id}),'Marked complete.')}>Mark complete</button>}
+              {['task','timeline'].includes(e.kind)&&e.state!=='done'&&(!e.request||e.response)&&<button className="btn btn-primary" onClick={()=>run(()=>call('complete',{job:job.id,item:e.id}),'Marked complete.')}>{e.request?'Close request':'Mark complete'}</button>}
               <button className="btn btn-secondary" onClick={()=>{if(window.confirm('Remove this item from the portal?'))run(()=>call('hide',{job:job.id,item:e.id}),'Item hidden.')}}>Unshare</button>
             </div>
           </article>)}

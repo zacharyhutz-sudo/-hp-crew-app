@@ -30,7 +30,7 @@ export const handler:Handler=async event=>{
   if(!event.body||event.body.length>16000)return reject(400,'Invalid request.');
   try{
     const {op,...body}=JSON.parse(event.body);
-    if(typeof op!=='string'||Object.values(body).some(v=>typeof v!=='string'||v.length>3000))return reject(400,'Invalid input.');
+    if(typeof op!=='string'||Object.entries(body).some(([key,v])=>typeof v!=='string'||v.length>(key==='answers'?12000:3000)))return reject(400,'Invalid input.');
     let staff:string|null=null;
     const admin=getAdminClient();
     let session=headers.cookie?.split(/;\s*/).find(v=>v.startsWith(cookie+'='))?.slice(cookie.length+1);
@@ -79,6 +79,8 @@ export const handler:Handler=async event=>{
       if(error.message==='trade')return reject(400,'Remove numbers from the contractor name and trade.');
       if(error.message==='file')return reject(400,'Upload a photo or PDF again.');
       if(error.message==='limit')return reject(429,'Upload limit reached. Try again later.');
+      if(error.message==='duplicate_request')return reject(409,'An open request already has that title.');
+      if(error.message==='invalid')return reject(400,'Check each required field and try again.');
       if(error.message==='changed')return reject(409,'This item has changed. Refresh to see the latest version.');
       return reject(400,'Could not save or retrieve the project. Please check your details and retry.');
     }

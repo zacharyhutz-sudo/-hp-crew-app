@@ -1,3 +1,5 @@
+import {Receipt,ResponseForm} from './Requests';
+import {requestNames} from './api';
 import React,{useEffect,useRef,useState} from 'react';
 import {accept,Call,client,dateLabel,dollars,Entry,HomeError,labels,share,View} from './api';
 import {todayNY} from '../lib/dates';
@@ -84,12 +86,14 @@ export function ProjectHome({data,call,refresh,switchJob,logout}:Props){
   function list(items:Entry[],empty:string){
     if(!items.length)return empty?<p className="hp-empty">{empty}</p>:null;
     return items.map(e=><article key={e.id} className="hp-item">
-      <div className="hp-caption">{labels[e.kind]}{e.day?' · '+dateLabel(e.day):''}{e.homeowner?' · From homeowner':''}
+      <div className="hp-caption">{e.request?requestNames[e.request.type]:labels[e.kind]}{e.day?' · '+dateLabel(e.day):''}{e.homeowner?' · From homeowner':''}
         {e.state==='done'?' · Complete':e.state==='submitted'?' · Sent to HP':''}</div>
       <h3>{e.title}</h3>{e.note&&<p>{e.note}</p>}
-      {e.reply&&<p>Response · {e.reply}</p>}
+      <Receipt entry={e}/>
       <FileLink job={job} entry={e} call={call}/>
-      {e.kind==='task'&&!e.homeowner&&e.state==='open'&&
+      {e.request&&e.state==='open'&&<ResponseForm entry={e} disabled={busy||!refresh}
+        send={args=>save(()=>call('answer',{job,item:e.id,...args}))}/>}
+      {!e.request&&e.kind==='task'&&!e.homeowner&&e.state==='open'&&
         <form onSubmit={ev=>{
           ev.preventDefault();
           const reply=String(new FormData(ev.currentTarget).get('reply')).trim();

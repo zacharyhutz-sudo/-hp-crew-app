@@ -1,3 +1,5 @@
+import {Receipt} from './Requests';
+import {requestNames} from './api';
 import React,{useEffect,useState,useCallback,useMemo,useRef} from 'react';
 import {client,Entry,labels} from './api';
 import {FileLink} from './Home';
@@ -49,14 +51,14 @@ export default function Inbox({token,es}:{token:string;es:boolean}){
      {!visible.length&&<small className="muted">{history?L('Nothing reviewed yet','Sin revisiones'):L('All caught up','Todo al día')}</small>}
      {visible.slice(0,limit).map(i=><article key={i.id}>
        <small>#{i.number} · {i.project} · {i.name||L('Homeowner','Cliente')}</small>
-       <h3>{i.reply?L('Response','Respuesta'):labels[i.kind]} · {i.title}</h3>
-       {(i.reply||i.note)&&<p>{i.reply||i.note}</p>}
+       <h3>{i.request?requestNames[i.request.type]:i.reply?L('Response','Respuesta'):labels[i.kind]} · {i.title}</h3>
+       {i.request?<>{i.note&&<p>{i.note}</p>}<Receipt entry={i} admin/></>:(i.reply||i.note)&&<p>{i.reply||i.note}</p>}
        <small>{new Date(i.created).toLocaleString(es?'es-US':'en-US',{dateStyle:'medium',timeStyle:'short',timeZone:'America/New_York'})} ET {i.hidden&&L('· Unshared','· Oculto')}</small>
        <div className="row">
          <FileLink entry={i} call={call} job={i.job}/>
          {i.kind==='task'&&i.state!=='done'&&!i.hidden&&<button className="btn btn-secondary" disabled={!!busy} onClick={async()=>{
            wait(i.id);try{await call('complete',{job:i.job,item:i.id});await load();}catch{fail(L('Couldn’t complete task','No se pudo completar'));}finally{wait('');}
-         }}>{L('Complete task','Completar tarea')}</button>}
+         }}>{i.request?L('Close request','Cerrar solicitud'):L('Complete task','Completar tarea')}</button>}
          <button className="btn btn-primary" disabled={!!busy} onClick={()=>review(i)}>{history?L('Reopen','Reabrir'):L('Mark reviewed','Marcar revisado')}</button>
        </div>
      </article>)}
