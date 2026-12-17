@@ -22,7 +22,8 @@ export function MobileNav({admin,approver,active,count,navigate,menu}: Props) {
     ['today',t('navToday')],['emp_schedule',es?'Agenda':'Schedule'],
     ['hours',es?'Horas':'Hours'],['field',es?'Campo':'Field'],['account',es?'Cuenta':'Account']
   ];
-  return <nav className="mobile-nav" aria-label={es?'Principal':'Primary'}>
+  const selected=tabs.findIndex(([key])=>key===active);
+  return <nav className="mobile-nav" style={{'--tab-index':selected<0?4:selected} as React.CSSProperties} aria-label={es?'Principal':'Primary'}>
     {tabs.map(([key,label])=>{
       const current = key===active || (key==='more' && !tabs.some(([k])=>k===active));
       return <button key={key} type="button" aria-current={current?'page':undefined}

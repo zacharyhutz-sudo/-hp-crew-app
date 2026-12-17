@@ -20,7 +20,8 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="container" style={{ maxWidth: 440, paddingTop: 32 }}>
+    <div className="container sign-in">
+      <img src="/hp-180.png" alt="" width="78" height="78" />
       <div className="card">
         <h2>{t('signIn')}</h2>
         {errorKey && (

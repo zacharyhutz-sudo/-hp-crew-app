@@ -38,11 +38,17 @@ export const Icon: React.FC<{ name: string }> = ({ name }) => {
     viewBox: '0 0 24 24',
     fill: 'none',
     stroke: 'currentColor',
-    strokeWidth: 2,
+    strokeWidth: 1.85, 'aria-hidden': true,
     strokeLinecap: 'round' as const,
     strokeLinejoin: 'round' as const
   };
   switch (name) {
+    case 'account':
+      return <svg {...props}><circle cx="12" cy="12" r="10"/><circle cx="12" cy="9" r="3.2"/><path d="M5.5 19.3c1.8-5.8 11.2-5.8 13 0"/></svg>;
+    case 'missing':
+      return <svg {...props}><path d="M12 3 2 20h20L12 3Z" strokeLinejoin="round"/><path d="M12 9v5m0 3v.1"/></svg>;
+    case 'corrections':
+      return <svg {...props}><path d="M15 5 19 9M4 16 17 3q1-1 2 0l2 2q1 1 0 2L8 20l-5 1Z"/></svg>;
     case 'more':
       return <svg {...props}><path d="M4 12h.1M12 12h.1M20 12h.1" strokeWidth="4"/></svg>;
     case 'today':
@@ -192,7 +198,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ open, onClose, activeTab, onSe
       <aside ref={drawer} role={open?'dialog':undefined} aria-modal={open||undefined} className={`sidebar ${open ? 'open' : ''}`} aria-label="Navigation">
         <div className="sidebar-top">
           <div className="sidebar-brand">
-            <span className="sidebar-dot" />
+            <img src="/hp-180.png" width="34" height="34" className="brand-icon" alt="" />
             {t('appName')}
           </div>
           <button type="button" className="sidebar-close" onClick={onClose} aria-label={t('close')}>

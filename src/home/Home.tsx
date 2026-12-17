@@ -15,7 +15,7 @@ const pages={
 };
 type Page=keyof typeof pages;
 function Mark(){
-  return <div className="hp-mark"><svg viewBox="0 0 36 32" width="34" fill="none" stroke="currentColor" strokeWidth="3"><path d="M2 16L18 3L34 16M7 15V29H15V19H21V29H29V15"/></svg>HP Home Improvements</div>;
+  return <div className="hp-mark"><img src="/hp-180.png" width="36" height="36" alt=""/>HP Home Improvements</div>;
 }
 const message=(e:unknown)=>e instanceof Error?e.message:'Please try again.';
 export function FileLink({entry,call,job,label='View file'}:{entry:Entry;call:Call;job:string;label?:string}){

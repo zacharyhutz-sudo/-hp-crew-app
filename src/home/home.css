@@ -105,3 +105,27 @@
 .hp-source .row {margin-top:8px;flex-wrap:wrap}
 .hp-home .hp-alert-pref {display:block;margin:auto;font-size:13px;color:#3c607d}
 .hp-home .hp-route {color:#bce4ff;font-size:14px;margin-top:8px}
+/* Match the crew app while keeping a single homeowner navigation level. */
+.hp-background {background:var(--bg);padding-bottom:calc(26px + var(--bottom-inset))}
+.hp-home {color:var(--ink);letter-spacing:-.015em}
+.hp-mark {font-size:16px;letter-spacing:-.03em}
+.hp-home header {margin-bottom:20px}
+.hp-home .hp-text,.hp-manage .hp-text {color:var(--primary)}
+.hp-home header .hp-text {font-size:14px;font-weight:550}
+.hp-home .hp-summary {border-radius:25px;background:linear-gradient(125deg,#0a346e,#075db5 78%,#1679cb);box-shadow:0 7px 18px #0c458f15}
+.hp-summary h1 {letter-spacing:-.04em;font-size:clamp(23px,6vw,30px)}
+.hp-summary:before,.hp-summary:after {border-radius:22px;border-color:#ffffff19}
+.hp-menu button {font-size:16px;letter-spacing:-.02em;font-weight:590}
+.hp-menu button svg {color:var(--primary);width:24px;height:24px}
+.hp-menu button b {color:#9299a5;font-size:22px}
+.hp-menu small,.hp-empty {color:var(--muted)}
+.hp-menu button+button {border-color:var(--border)}
+.hp-need {border:0;border-radius:19px;background:#fff4de}
+.hp-home .hp-caption {text-transform:none;letter-spacing:0;font-size:13px}
+.hp-home .hp-summary .hp-caption {color:#d4eaff}
+.hp-welcome .hp-mark {margin-bottom:22px}
+.hp-background .hp-welcome {margin-top:clamp(26px,12vh,155px);padding:26px;border:0;border-radius:26px;box-shadow:var(--shadow-sm)}
+.hp-home .hp-timeline progress::-webkit-progress-value {background:#168563}
+.hp-home .hp-total {font-variant-numeric:tabular-nums}
+.hp-manage .hp-preview {background:var(--bg);border-radius:24px}
+@media(max-width:379px){.hp-home .hp-mark {font-size:14px;gap:7px}.hp-menu button {font-size:15px}}

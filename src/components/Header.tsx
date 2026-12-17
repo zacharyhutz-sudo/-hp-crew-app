@@ -23,7 +23,7 @@ export const Header: React.FC<HeaderProps> = ({
   const { profile } = useAuth();
 
   return (
-    <header className="app-header">
+    <header className={showMenuButton?"app-header":"app-header guest-header"}>
       <div className="header-left">
         {showMenuButton && (
           <button
@@ -39,15 +39,16 @@ export const Header: React.FC<HeaderProps> = ({
             </svg>
           </button>
         )}
+        <img className="brand-icon" alt="" width="38" height="38" src="/hp-180.png"/>
         <div className="brand-wrap">
           <div className="brand"><span>{t('appName')}</span><b>HP Crew</b></div>
           {sectionTitle && <div className="brand-sub">{sectionTitle}</div>}
         </div>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+      <div className="header-controls">
         {canPreviewCrew && onTogglePreviewCrew && (
-          <div className="lang-toggle" role="group" aria-label="View mode">
+          <div className="lang-toggle" role="group" aria-label={lang==='es'?'Vista':'View mode'}>
             <button
               type="button"
               className={`lang-btn ${!previewCrew ? 'active' : ''}`}
@@ -64,7 +65,7 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
           </div>
         )}
-        <div className="lang-toggle" role="group" aria-label="Language">
+        <div className="lang-toggle" role="group" aria-label={lang==='es'?'Idioma':'Language'}>
           <button
             type="button"
             className={`lang-btn ${lang === 'en' ? 'active' : ''}`}

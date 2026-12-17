@@ -1,5 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="96" fill="#4B9CD3"/>
-  <text x="256" y="290" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="210" font-weight="800" fill="#FFFFFF">HP</text>
-  <rect x="96" y="346" width="320" height="22" rx="11" fill="#0B2545"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+ <defs>
+  <linearGradient id="blue" x1="0" y1="0" x2=".34" y2="1">
+   <stop stop-color="#49bcff"/><stop offset=".48" stop-color="#1377df"/><stop offset="1" stop-color="#083c94"/>
+  </linearGradient>
+  <linearGradient id="light" x2=".9" y2=".7">
+   <stop stop-color="#fff"/><stop offset="1" stop-color="#96e9ff"/>
+  </linearGradient>
+ </defs>
+ <rect width="512" height="512" fill="url(#blue)"/>
+ <path fill="#003777" opacity=".21" d="m72 215 184-119 184 119 72 72v225H262L116 366Z"/>
+ <path fill="none" stroke="url(#light)" stroke-width="35" stroke-linecap="round" stroke-linejoin="round" d="m83 205 173-112 173 112"/>
+ <path fill="white" fill-rule="evenodd" d="M116 222h42v60h55v-60h42v164h-42v-67h-55v67h-42zM277 222h65c43 0 68 20 68 57s-26 58-68 58h-23v49h-42zm42 36v43h22c18 0 27-7 27-22s-9-21-27-21z"/>
 </svg>

@@ -2,7 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLang } from '../../i18n/LanguageContext';
-import { AppTab } from '../../components/Sidebar';
+import { AppTab, Icon } from '../../components/Sidebar';
 import { todayNY, shiftDate, formatShortDate, getPayWeekRange, formatTimeNY, formatElapsed, computeNetHours } from '../../lib/dates';
 import { Assignment, TimeEntry, CorrectionRequest, Job, WorkOrder, Expense, LaborRate } from '../../types/database';
 
@@ -186,7 +186,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
   return <div className="dashboard">
     <div className="page-heading"><div><small>{t('overviewTitle')}</small>
       <h2>{new Intl.DateTimeFormat(lang==='es'?'es-US':'en-US',{weekday:'long',month:'long',day:'numeric',timeZone:'UTC'}).format(new Date(today+'T12:00Z'))}</h2></div>
-      <button className="btn btn-secondary" onClick={load}>{L('Refresh','Actualizar')}</button>
+      <button className="btn btn-secondary reload" aria-label={L('Refresh','Actualizar')} onClick={load}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 7M20 4v7h-7"/></svg><span>{L('Refresh','Actualizar')}</span></button>
     </div>
     {isApprover&&session?.access_token&&<React.Suspense fallback={null}><Inbox token={session.access_token} es={lang==='es'}/></React.Suspense>}
     {alerts.some(([n])=>n>0)&&<section className="attention card">
@@ -198,7 +198,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
     </section>}
     <div className="stats">{cards.map(([key,label,n])=>
       <button className="kpi-card" key={key} aria-expanded={key===selectedKpi} onClick={()=>toggleKpi(key)}>
-        <span>{label}</span><b className={n&&key==='missing'?'late':''}>{n}</b>
+        <span className="stat-label"><i className={'stat-glyph '+key}><Icon name={key==='clocked'?'hours':key}/></i>{label}</span><b className={n&&key==='missing'?'late':''}>{n}</b>
       </button>)}</div>
     {selectedKpi && <section className="card">
       <h3>{cards.find(c=>c[0]===selectedKpi)?.[1]}</h3>
