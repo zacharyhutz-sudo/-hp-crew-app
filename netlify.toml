@@ -36,3 +36,6 @@
 
 [functions."home-refresh"]
   schedule = "*/5 * * * *"
+
+[functions."home-alerts"]
+  schedule = "*/5 * * * *"

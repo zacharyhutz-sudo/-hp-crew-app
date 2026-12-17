@@ -1,7 +1,7 @@
 import React from 'react';
 import {Args,dollars,Entry,RequestType} from './api';
 
-export function RequestFields({type}:{type:RequestType}){
+export function RequestFields({type,lines}:{type:RequestType;lines?:string[]}){
  if(type==='change')return <>
    <label>Price change in USD<input name="amount" required type="number" step="0.01" min="-999999999.99" max="999999999.99" placeholder="Enter a negative amount for a credit"/></label>
    <label>Schedule impact<input name="impact" required maxLength={160} placeholder="For example, adds two working days"/></label>
@@ -9,7 +9,7 @@ export function RequestFields({type}:{type:RequestType}){
  </>;
  const form=type==='form';
  return <label>{form?'Questions · one per line':'Material options · one per line'}
-   <textarea name="fields" required rows={4} maxLength={1000} placeholder={form?'What is the appliance model?\nWhat finish did you choose?':'Brushed nickel\nMatte black\nPolished chrome'}/>
+   <textarea name="fields" defaultValue={lines?.join('\n')} required rows={4} maxLength={1000} placeholder={form?'What is the appliance model?\nWhat finish did you choose?':'Brushed nickel\nMatte black\nPolished chrome'}/>
    <small>{form?'1–8 required questions':'2–8 choices, one selection'} · 120 characters each</small>
  </label>;
 }

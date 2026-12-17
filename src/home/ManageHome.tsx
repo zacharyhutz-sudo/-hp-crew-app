@@ -1,3 +1,5 @@
+import {ProjectTools} from './ProjectTools';
+import {Template} from './api';
 import {RequestFields,Receipt} from './Requests';
 import {RequestType,requestNames} from './api';
 import Sharing from './Sharing';
@@ -20,6 +22,7 @@ export default function ManageHome({job,back}:{job:Job;back:()=>void}){
   const [data,setData]=useState<View>();
   const [editing,edit]=useState<Person|'new'|null>(null);
   const [tab,select]=useState<Tab>('Customers');
+  const [template,setTemplate]=useState<Template>();
   const [kind,choose]=useState<Kind|RequestType>('visit');
   const [busy,wait]=useState(false);
   const [err,fail]=useState('');
@@ -150,19 +153,30 @@ export default function ManageHome({job,back}:{job:Job;back:()=>void}){
             <button className="btn btn-primary">Publish overview</button>
           </form>
         </details>
+        <ProjectTools data={data} linked={!!job.qbo_customer_id} call={call} run={run}/>
         <Sharing data={data} linked={!!job.qbo_customer_id} call={call} run={run}/>
         <div className="card">
           <h3>Share with homeowners</h3>
+          {!!data.templates?.length&&<>
+            <label>Saved templates<select value={template?.id||''} onChange={e=>{
+              const t=data.templates?.find(t=>t.id===e.target.value);setTemplate(t);choose(t?.spec.type||'visit');
+            }}><option value="">Start fresh</option>{data.templates.map(t=><option key={t.id} value={t.id}>{t.title} · {t.spec.type}</option>)}</select></label>
+            {template&&<button className="hp-text" onClick={()=>{
+              if(confirm('Remove this template for all jobs? Existing requests will stay.'))run(async()=>{
+                await call('removeTemplate',{job:job.id,item:template.id});setTemplate(undefined);
+              },'Template removed.');
+            }}>Remove template</button>}
+          </>}
           <form onSubmit={e=>{
             e.preventDefault();const form=e.currentTarget;
             if(kind in requestNames&&!confirm('Publish this request to everyone on the job? The first response will be recorded for the project.'))return;
-            run(async()=>{await share(call,job.id,form);form.reset();choose('visit')},'Shared with this project.');
+            run(async()=>{await share(call,job.id,form);form.reset();setTemplate(undefined);choose('visit')},'Shared with this project.');
           }}>
-            <label>Type<select name="kind" value={kind} onChange={e=>choose(e.target.value as Kind|RequestType)}>{(Object.keys(types) as (Kind|RequestType)[]).filter(k=>!data.automatic||k!=='invoice').map(k=><option key={k} value={k}>{types[k]}</option>)}</select></label>
-            <div key={kind}>
-              <label>{kind==='trade'?'Company name only':'Title'}<input name="title" maxLength={160} required/></label>
+            <label>Type<select name="kind" value={kind} onChange={e=>{setTemplate(undefined);choose(e.target.value as Kind|RequestType)}}>{(Object.keys(types) as (Kind|RequestType)[]).filter(k=>!data.automatic||k!=='invoice').map(k=><option key={k} value={k}>{types[k]}</option>)}</select></label>
+            <div key={template?.id||kind}>
+              <label>{kind==='trade'?'Company name only':'Title'}<input name="title" defaultValue={template?.title} maxLength={160} required/></label>
               <label>{kind==='trade'?'Trade only · no phone or contact details':kind==='change'?'Describe the proposed work':'Details (optional)'}<textarea required={kind==='change'} name="note"  maxLength={2000}/></label>
-              {kind in requestNames&&<RequestFields type={kind as RequestType}/>}
+              {kind in requestNames&&<RequestFields lines={template?.spec.fields} type={kind as RequestType}/>}
               {kind!=='trade'&&<>
                 <label>{kind==='task'||kind in requestNames?'Due date (optional)':'Date'}<input type="date" name="day" required={kind==='visit'}/></label>
                 <label>Photo or PDF · Up to 20 MB<input type="file" name="file" accept={accept} required={['photo','plan','permit','spec','document'].includes(kind)}/></label>
@@ -176,6 +190,8 @@ export default function ManageHome({job,back}:{job:Job;back:()=>void}){
             <small>{e.homeowner?'Homeowner · ':''}{e.request?requestNames[e.request.type]:labels[e.kind]} · {dateLabel(e.day||e.created)} {e.state==='done'?' · Complete':''}</small>
             <h3>{e.title}</h3>{e.note&&<p>{e.note}</p>}<Receipt entry={e} admin/>
             <div className="row"><FileLink call={call} job={job.id} entry={e}/>
+              {e.request&&e.request.type!=='change'&&!data.templates?.some(t=>t.title===e.title&&JSON.stringify(t.spec)===JSON.stringify(e.request))&&
+                <button className="btn btn-secondary" onClick={()=>{if(confirm('Save the title and questions or choices for all jobs? Remove any project-specific details before reuse.'))run(()=>call('saveTemplate',{job:job.id,item:e.id}),'Template saved for all jobs.')}}>Save template</button>}
               {['task','timeline'].includes(e.kind)&&e.state!=='done'&&(!e.request||e.response)&&<button className="btn btn-primary" onClick={()=>run(()=>call('complete',{job:job.id,item:e.id}),'Marked complete.')}>{e.request?'Close request':'Mark complete'}</button>}
               <button className="btn btn-secondary" onClick={()=>{if(window.confirm('Remove this item from the portal?'))run(()=>call('hide',{job:job.id,item:e.id}),'Item hidden.')}}>Unshare</button>
             </div>

@@ -1,3 +1,4 @@
+import {Timeline} from './Timeline';
 import {Receipt,ResponseForm} from './Requests';
 import {requestNames} from './api';
 import React,{useEffect,useRef,useState} from 'react';
@@ -17,7 +18,7 @@ function Mark(){
   return <div className="hp-mark"><svg viewBox="0 0 36 32" width="34" fill="none" stroke="currentColor" strokeWidth="3"><path d="M2 16L18 3L34 16M7 15V29H15V19H21V29H29V15"/></svg>HP Home Improvements</div>;
 }
 const message=(e:unknown)=>e instanceof Error?e.message:'Please try again.';
-export function FileLink({entry,call,job}:{entry:Entry;call:Call;job:string}){
+export function FileLink({entry,call,job,label='View file'}:{entry:Entry;call:Call;job:string;label?:string}){
   const [url,setUrl]=useState('');
   const [err,failed]=useState(false);
   const [busy,wait]=useState(false);
@@ -33,7 +34,7 @@ export function FileLink({entry,call,job}:{entry:Entry;call:Call;job:string}){
         if(tab&&!tab.closed)tab.location.replace(file.url);
         else setUrl(file.url);
       }catch{tab?.close();failed(true);}finally{wait(false);}
-    }}>{busy?'Opening…':err?'Retry file':'View file'}</button>;
+    }}>{busy?'Opening…':err?'Retry file':label}</button>;
 }
 type Props={data:View;call:Call;refresh?:()=>Promise<void>;switchJob?:(id:string)=>void;logout?:()=>void};
 export function ProjectHome({data,call,refresh,switchJob,logout}:Props){
@@ -53,6 +54,9 @@ export function ProjectHome({data,call,refresh,switchJob,logout}:Props){
   const dates=[...autoDates,...entries].filter(e=>['visit','timeline'].includes(e.kind)).sort((a,b)=>(a.day||'9999').localeCompare(b.day||'9999'));
   const next=dates.find(e=>e.day&&e.day>=todayNY()&&e.state!=='done');
   const team=entries.filter(e=>e.kind==='trade');
+  const trades=data.teamOn?data.trades?.filter(t=>!team.some(e=>e.title.toLowerCase()===t.company.toLowerCase()))||[]:[];
+  const phases=data.phasesOn?data.phases||[]:[];
+  const current=phases.find(p=>p.state==='in_progress')||phases.find(p=>p.state==='delayed');
   const balance=data.automatic?data.billing:s;
   const money=entries.filter(e=>['invoice','estimate'].includes(e.kind));
   const docs=entries.filter(e=>['permit','plan','document','photo','spec'].includes(e.kind));
@@ -62,7 +66,7 @@ export function ProjectHome({data,call,refresh,switchJob,logout}:Props){
   useEffect(()=>{
     if(!logout)return;
     const changed:string[]=[];
-    const versions={Schedule:[dates,team],Money:[money,balance?.due,balance?.remaining,data.billing?.rows],Files:docs,Tasks:tasks};
+    const versions={Schedule:[dates,team,trades,phases,data.phasesOn&&data.target],Money:[money,balance?.due,balance?.remaining,data.billing?.rows],Files:docs,Tasks:tasks};
     try{
       for(const [section,value] of Object.entries(versions)){
         const key='hp-updates-'+job+'-'+section;
@@ -118,6 +122,7 @@ export function ProjectHome({data,call,refresh,switchJob,logout}:Props){
       </select>}
       <div className="hp-summary">
         <div className="hp-caption">Your project</div><h1>{data.title}</h1>
+        {current&&<div className="hp-route">{current.state==='delayed'?'Delayed':'In progress'} · {current.title}</div>}
         {s?.headline&&<p>{s.headline}</p>}
         {(s?.upcoming||next)&&<div className="hp-next"><b>Up next</b>{s?.upcoming||[next?.title,next?.day&&dateLabel(next.day)].join(' · ')}</div>}
       </div>
@@ -129,14 +134,22 @@ export function ProjectHome({data,call,refresh,switchJob,logout}:Props){
           <svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={pages[k].icon}/></svg>
           <span>{pages[k].title} {updates.includes(k)&&<em>New</em>}</span><small>{hint}</small><b>›</b>
         </button>)}</div>
-      <button className="hp-text hp-upload" onClick={()=>{go('Files');compose(true)}}>＋ Add a photo or document</button>
+      {err&&<p role="alert">{err}</p>}
+      <button className="hp-text hp-upload"  onClick={()=>{go('Files');compose(true)}}>＋ Add a photo or document</button>
+      {logout&&data.hasEmail&&(data.emailReady||data.alerts)&&<button disabled={busy} className="hp-text hp-alert-pref" onClick={async()=>{
+        wait(true);fail('');
+        try{await call('alerts',{job,enabled:data.alerts?'no':'yes'});await refresh?.();}
+        catch(e){fail(message(e));}finally{wait(false);}
+      }}>{data.alerts?'Turn off project emails':'Email me about project updates'}</button>}
     </>:<>
       <button className="hp-text" disabled={busy} onClick={()=>go('Project')}>← {data.title}</button>
       <h1>{pages[page].title}</h1>
       {err&&<p role="alert">{err}</p>}{notice&&<p role="status">{notice}</p>}
       {page==='Schedule'&&<>
-        {list(dates,'No dates shared yet.')}
-        {!!team.length&&<><h2>On your project</h2>{list(team,'')}</>}
+        <Timeline data={data} file={(entry,label)=><FileLink entry={entry} label={label} call={call} job={job}/>} photos={()=>{go('Files');setTab('photo')}}/>
+        {list(dates,phases.length||data.target&&data.phasesOn?'':'No dates shared yet.')}
+        {(!!team.length||!!trades.length)&&<><h2>On your project</h2>{list(team,'')}
+          {trades.map((t,i)=><article className="hp-item" key={i}><div className="hp-caption">{t.trade}</div><h3>{t.company}</h3></article>)}</>}
       </>}
       {page==='Money'&&<>
         {data.stale&&<p role="status">Showing the last available amounts. Confirm with HP before paying.</p>}

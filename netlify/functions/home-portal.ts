@@ -1,3 +1,4 @@
+import {emailReady,estimates} from './_project';
 import type { Handler } from '@netlify/functions';
 import { createHash, randomBytes } from 'node:crypto';
 import { getAdminClient, requireApprover } from './_auth';
@@ -38,6 +39,15 @@ export const handler:Handler=async event=>{
     if(headers.authorization){
       try{staff=(await requireApprover(headers.authorization)).actorId;}
       catch{return reject(403,'Sign in as an approver to manage this portal.');}
+      if(op==='estimateList'||op==='shareEstimate'){
+        try{
+          const list=await estimates(admin,body.job);
+          if(op==='estimateList')return respond(200,{list});
+          const match=list.find(i=>i.version===body.version&&i.key===body.key);
+          if(!match)return reject(409,'This estimate changed. Refresh and review it again.');
+          Object.assign(body,match);
+        }catch{return reject(409,'Could not load estimates. Check the QuickBooks customer and connection.');}
+      }
       if(['billingList','billingSave','billingRefresh','billingStop'].includes(op)){
         if(!body.job)return reject(400,'Choose a project.');
         try{return respond(200,await billing(admin,op,body));}
@@ -63,6 +73,7 @@ export const handler:Handler=async event=>{
     }else if(!valid(session)){
       return reject(401,'Please request a new sign-in link.');
     }
+    if(op==='alerts'&&body.enabled==='yes'&&!emailReady())return reject(409,'Email delivery is not configured.');
     if(op==='reserve'){
       if(!Object.hasOwnProperty.call(types,body.mime))return reject(400,'Choose a photo or PDF.');
       body.extension=types[body.mime];
@@ -75,6 +86,8 @@ export const handler:Handler=async event=>{
     if(error){
       if(error.message==='expired')return reject(401,'Link or session expired. Ask HP for a fresh link.');
       if(error.message==='denied')return reject(403,'This project is unavailable.');
+      if(error.message==='email')return reject(400,'Ask HP to add an email address first.');
+      if(error.code==='23505'&&['shareSource','shareEstimate'].includes(op))return reject(409,'Already shared. Refresh this project.');
       if(error.code==='23505')return reject(409,'Already on file. Choose the existing customer or check the contact details.');
       if(error.message==='trade')return reject(400,'Remove numbers from the contractor name and trade.');
       if(error.message==='file')return reject(400,'Upload a photo or PDF again.');
@@ -98,8 +111,9 @@ export const handler:Handler=async event=>{
       if(!upload)return reject(503,'Could not start the upload.');
       return respond(200,{token:upload.token,path:upload.path});
     }
-    if(op==='download'){
-      const {data:file}=await admin.storage.from(bucket).createSignedUrl(data.path,60);
+    if(op==='view')return respond(200,{...data,emailReady:emailReady()});
+    if(op==='download'||op==='previewSource'){
+      const {data:file}=await admin.storage.from(data.ops?'hp-ops-files':bucket).createSignedUrl(data.path,60);
       if(!file)return reject(404,'File unavailable.');
       return respond(200,{url:file.signedUrl});
     }

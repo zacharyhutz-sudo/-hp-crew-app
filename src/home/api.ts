@@ -15,7 +15,12 @@ export type Entry={
 };
 export type Project={id:string;title:string};
 export type Person={id:string;name:string;email:string|null;phone:string|null;expires:string|null;last_seen:string|null;jobs:Project[]};
+export type Template={id:string;title:string;spec:{type:'form'|'selection';fields:string[]}};
 export type View={
+ phasesOn?:boolean;teamOn?:boolean;target?:string;alerts?:boolean;emailReady?:boolean;hasEmail?:boolean;
+ phases?:{id:string;photos:string[];title:string;state:string;start:string|null;end:string|null}[];
+ trades?:{company:string;trade:string}[];templates?:Template[];estimates?:string[];
+ catalogue?:{title:string;key:string;day:string;kind:string}[];
  stale?:boolean;visits?:string[];schedule?:boolean;failed?:boolean;automatic?:boolean;
  billing?:{due:number;remaining:number|null;modified:string;applied:number;
    rows:{number:string;day:string;dueDate?:string;total:number;due:number;history:{day:string;amount:number}[]}[]};
