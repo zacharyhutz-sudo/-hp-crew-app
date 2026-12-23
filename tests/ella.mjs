@@ -18,6 +18,14 @@ insert into jobs values ('${job}','Job','Main','1','active','private'),('${other
 await db.exec(
   readFileSync("supabase/migrations/202612220001_ella.sql", "utf8"),
 );
+await db.exec(readFileSync("supabase/migrations/202612230001_ella_scoped_updates.sql", "utf8"));
+// Local PostgreSQL lacks the production API's safe-update guard.
+const bodies = await db.query("select prosrc from pg_proc where proname in ('hp_ella_api','hp_ella_admin')");
+for (const { prosrc } of bodies.rows) {
+  for (const [statement] of prosrc.matchAll(/update\s+hp_ella\.settings\s+set\s+[^;]+;/gi)) {
+    assert.match(statement, /\bwhere\s+singleton\s*=\s*true\b/i);
+  }
+}
 const hash = "a".repeat(64),
   q = async (sql, ...args) => (await db.query(sql, args)).rows[0];
 const admin = async (action = "status", args = {}) =>
