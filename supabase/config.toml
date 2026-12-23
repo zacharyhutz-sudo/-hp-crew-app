@@ -1,0 +1,3 @@
+[functions.ella-schedule]
+# Authenticated with a scoped HP Crew integration key in hp_ella_api.
+verify_jwt = false

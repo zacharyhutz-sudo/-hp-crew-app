@@ -1,3 +1,4 @@
+import { EllaIntegration } from './EllaIntegration';
 import React from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useLang } from '../i18n/LanguageContext';
@@ -41,6 +42,8 @@ export const AccountPage: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {profile.role === 'approver' && <EllaIntegration />}
 
       <p className="muted" style={{ marginTop: 16 }}>{t('helpContact')}</p>
 

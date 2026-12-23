@@ -1,0 +1,70 @@
+.ella {
+  border-top: 1px solid var(--border);
+  margin: 20px 0;
+  padding-top: 14px;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+.ella h3 {
+  margin: 0 0 10px;
+  font-size: 17px;
+}
+.ella-head,
+.ella-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ella-head {
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font: inherit;
+  padding: 14px;
+  border: none;
+  border-radius: 14px;
+  cursor: pointer;
+}
+.ella small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+.ella article {
+  border-top: 1px solid var(--border);
+  padding: 14px 0;
+  margin-top: 10px;
+}
+.ella select,
+.ella input {
+  box-sizing: border-box;
+  width: 100%;
+  font: inherit;
+  min-height: 44px;
+  margin: 6px 0;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  padding: 8px;
+  color: var(--ink);
+  background: var(--surface);
+}
+.ella-key,
+.ella-shift {
+  margin: 10px 0;
+  background: var(--bg);
+  padding: 12px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+.ella-key {
+  background: var(--warn-soft);
+}
+.ella-actions {
+  margin-top: 8px;
+}
+.ella-actions button {
+  min-height: 40px;
+}

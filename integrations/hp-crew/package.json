@@ -1,0 +1,12 @@
+{
+  "name": "hp-crew",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "description": "Owner-only HP Crew scheduling for Ella",
+  "openclaw": {
+    "extensions": [
+      "./index.js"
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "id": "hp-crew",
+  "name": "HP Crew",
+  "description": "Read and schedule HP Home Improvements crew assignments.",
+  "categories": ["scheduling"],
+  "contracts": { "tools": ["hp_crew_schedule", "hp_crew_change"] },
+  "activation": { "onStartup": true },
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  }
+}
